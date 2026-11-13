@@ -24,21 +24,12 @@ export const FeaturedSpecialties: React.FC = () => {
     <section
       style={{
         position: 'relative',
-        background: 'linear-gradient(180deg, #060a17 0%, #0c142b 40%, #0c142b 100%)',
+        background: '#0c142b',
         paddingTop: '50px',
         paddingBottom: '0',
         overflow: 'hidden',
       }}
     >
-      {/* Ambient orbs */}
-      <div
-        className="ambient-orb orb-gold"
-        style={{ width: '500px', height: '500px', top: '-60px', left: '-100px', zIndex: 0 }}
-      />
-      <div
-        className="ambient-orb orb-crimson"
-        style={{ width: '400px', height: '400px', bottom: '50px', right: '-60px', zIndex: 0 }}
-      />
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, paddingBottom: '90px' }}>
         {/* Header */}
@@ -53,10 +44,7 @@ export const FeaturedSpecialties: React.FC = () => {
           }}
         >
           <div>
-            <div className="section-badge" style={{ marginBottom: '14px' }}>
-              <Star size={12} />
-              <span>Signatures &amp; Favorites</span>
-            </div>
+            <p className="section-kicker">01 — From the Bhashani kitchen</p>
             <h2
               className="font-serif"
               style={{
@@ -66,8 +54,8 @@ export const FeaturedSpecialties: React.FC = () => {
                 lineHeight: 1.1,
               }}
             >
-              Chef&apos;s{' '}
-              <span className="gradient-text-gold">Recommendations</span>
+              Signature{' '}
+              <span className="text-gold">dishes.</span>
             </h2>
           </div>
 
@@ -81,7 +69,7 @@ export const FeaturedSpecialties: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(265px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
             gap: '24px',
           }}
         >
@@ -121,26 +109,7 @@ export const FeaturedSpecialties: React.FC = () => {
                     background: 'linear-gradient(180deg, transparent 55%, rgba(7,12,26,0.95) 100%)',
                   }}
                 />
-                {/* Top badge */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '12px',
-                    left: '12px',
-                    background: 'rgba(7,12,26,0.8)',
-                    backdropFilter: 'blur(8px)',
-                    border: '1px solid var(--border-glass)',
-                    borderRadius: '100px',
-                    padding: '4px 12px',
-                    fontSize: '0.7rem',
-                    fontWeight: 700,
-                    color: 'var(--gold)',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  ★ Chef&apos;s Pick
-                </div>
+
               </div>
 
               {/* Body */}

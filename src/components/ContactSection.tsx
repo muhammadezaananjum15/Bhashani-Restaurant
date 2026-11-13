@@ -10,33 +10,17 @@ export const ContactSection: React.FC = () => {
       id="contact"
       style={{
         position: 'relative',
-        background: 'linear-gradient(180deg, #060a17 0%, #070c1a 100%)',
+        background: '#070c1a',
         paddingTop: '50px',
         paddingBottom: '80px',
         overflow: 'hidden',
       }}
     >
-      {/* Ambient orbs */}
-      <div
-        className="ambient-orb orb-gold"
-        style={{ width: '550px', height: '550px', top: '-80px', right: '-100px', zIndex: 0 }}
-      />
-      <div
-        className="ambient-orb orb-crimson"
-        style={{ width: '400px', height: '400px', bottom: '0px', left: '-80px', zIndex: 0 }}
-      />
-      <div
-        className="grid-pattern"
-        style={{ position: 'absolute', inset: 0, zIndex: 0, opacity: 0.25 }}
-      />
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10 }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '52px' }}>
-          <div className="section-badge" style={{ marginBottom: '16px' }}>
-            <Sparkles size={12} />
-            <span>Orangi Town, Karachi</span>
-          </div>
+        <div style={{ textAlign: 'center', marginBottom: '38px' }}>
+          <p className="section-kicker">05 — Find your way to us</p>
           <h2
             className="font-serif"
             style={{
@@ -48,7 +32,7 @@ export const ContactSection: React.FC = () => {
             }}
           >
             Location &amp;{' '}
-            <span className="gradient-text-gold">Delivery Dispatch</span>
+            <span className="text-gold">Delivery Dispatch</span>
           </h2>
           <p
             style={{
@@ -67,8 +51,8 @@ export const ContactSection: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-            gap: '30px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+            gap: '24px',
             maxWidth: '1100px',
             margin: '0 auto',
           }}
@@ -77,7 +61,7 @@ export const ContactSection: React.FC = () => {
           <div
             className="prestige-card"
             style={{
-              padding: '38px',
+              padding: 'clamp(20px, 4vw, 38px)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',

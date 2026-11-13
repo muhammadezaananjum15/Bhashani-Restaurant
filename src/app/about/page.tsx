@@ -22,19 +22,6 @@ export default function AboutPage() {
         }}
       >
         <div className="container-custom">
-          <span
-            style={{
-              color: '#d4a359',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              display: 'block',
-              marginBottom: '8px',
-            }}
-          >
-            Since Decades in Karachi
-          </span>
           <h1
             className="font-serif"
             style={{
@@ -57,8 +44,8 @@ export default function AboutPage() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '50px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+            gap: '40px',
             alignItems: 'center',
           }}
         >
@@ -68,7 +55,7 @@ export default function AboutPage() {
               style={{
                 position: 'relative',
                 width: '100%',
-                height: '460px',
+                height: 'clamp(260px, 45vw, 460px)',
                 borderRadius: '16px',
                 overflow: 'hidden',
                 border: '1px solid rgba(212, 163, 89, 0.3)',

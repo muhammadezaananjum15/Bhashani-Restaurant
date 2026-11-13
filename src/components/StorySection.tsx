@@ -47,7 +47,7 @@ export const StorySection: React.FC = () => {
               style={{
                 position: 'relative',
                 width: '100%',
-                height: '460px',
+                height: 'clamp(280px, 50vw, 460px)',
                 borderRadius: 'var(--r-xl)',
                 overflow: 'hidden',
                 border: '1.5px solid rgba(184,21,34,0.35)',
@@ -94,57 +94,12 @@ export const StorySection: React.FC = () => {
                 }}
               />
             </div>
-
-            {/* Floating Heritage Badge */}
-            <div
-              className="glass-panel animate-float"
-              style={{
-                position: 'absolute',
-                bottom: '-28px',
-                right: '-10px',
-                borderRadius: 'var(--r-lg)',
-                padding: '18px 22px',
-                border: '1px solid var(--gold-border)',
-                boxShadow: 'var(--shadow-md), var(--shadow-gold)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '14px',
-                maxWidth: '300px',
-                zIndex: 20,
-              }}
-            >
-              <div
-                style={{
-                  width: '52px',
-                  height: '52px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, var(--crimson), #ff6a00)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  boxShadow: '0 0 20px rgba(184,21,34,0.4)',
-                }}
-              >
-                <ChefHat size={26} style={{ color: '#ffffff' }} />
-              </div>
-              <div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                  Authentic Taste
-                </div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#ffffff', marginTop: '2px' }}>
-                  Live Charcoal Grilled BBQ
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* ── Right: Story & Philosophy ── */}
-          <div style={{ paddingTop: '20px' }}>
-            <div className="badge-flame" style={{ marginBottom: '18px' }}>
-              <Sparkles size={13} />
-              <span>Karachi&apos;s Culinary Heritage</span>
-            </div>
+          <div style={{ paddingTop: '10px' }}>
+
+            <p className="section-kicker">02 — Our way of doing things</p>
 
             <h2
               className="font-serif"

@@ -18,12 +18,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { saveOrder } from '@/lib/orderStore';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { Order, OrderItem } from '@/lib/types';
 import { RESTAURANT_INFO } from '@/data/menuData';
+import { buildOrderPayload, buildWhatsAppOrderText } from '@/lib/cartLogic';
 
 export default function CheckoutPage() {
   const { cart, subtotal, clearCart } = useCart();
@@ -111,6 +111,7 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
+    const whatsappWindow = window.open('about:blank', '_blank');
 
     try {
       // Generate Human-Readable Unique Order ID
@@ -143,13 +144,28 @@ export default function CheckoutPage() {
         total: grandTotal,
         paymentMethod,
         status: 'Pending',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
 
-      // Save order to Firestore orders collection
-      const orderRef = doc(db, 'orders', uniqueOrderId);
-      await setDoc(orderRef, newOrder);
+      const payload = buildOrderPayload(newOrder);
+      const endpoint = process.env.NEXT_PUBLIC_ORDER_ENDPOINT;
+      if (endpoint) {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) throw new Error('The restaurant could not receive your order. Please try again.');
+        const result = await response.json();
+        if (!result.success) throw new Error(result.message || 'The restaurant could not receive your order.');
+      }
+
+      // Save order locally in order store
+      saveOrder(newOrder);
+
+      const whatsappUrl = `https://wa.me/${RESTAURANT_INFO.phoneClean}?text=${encodeURIComponent(buildWhatsAppOrderText(newOrder))}`;
+      if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
 
       // Trigger celebration confetti
       try {
@@ -168,6 +184,7 @@ export default function CheckoutPage() {
       // Navigate to order confirmation
       router.push(`/order-confirmation?orderId=${uniqueOrderId}`);
     } catch (err: any) {
+      whatsappWindow?.close();
       console.error('Error placing order:', err);
       setOrderError(err.message || 'Unable to place order. Please try again or contact our hotline.');
     } finally {
@@ -197,21 +214,8 @@ export default function CheckoutPage() {
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, maxWidth: '1060px' }}>
         {/* Header */}
-        <div style={{ marginBottom: '36px' }}>
-          <span
-            style={{
-              color: 'var(--gold)',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              display: 'block',
-              marginBottom: '6px',
-            }}
-          >
-            Direct Kitchen Dispatch
-          </span>
-          <h1 className="font-serif" style={{ fontSize: '2.4rem', color: '#ffffff', fontWeight: 800 }}>
+        <div style={{ marginBottom: '32px' }}>
+          <h1 className="font-serif" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.4rem)', color: '#ffffff', fontWeight: 800 }}>
             Complete Your Order
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
@@ -239,13 +243,13 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '24px' }}>
           {/* Left Column: Delivery & Payment Details Form */}
           <div>
             <div
               className="prestige-card"
               style={{
-                padding: '30px',
+                padding: 'clamp(18px, 4vw, 30px)',
                 backgroundColor: 'rgba(11, 18, 42, 0.94)',
                 borderRadius: '16px',
                 border: '1px solid rgba(212, 163, 89, 0.25)',
@@ -505,7 +509,7 @@ export default function CheckoutPage() {
             <div
               className="prestige-card"
               style={{
-                padding: '30px',
+                padding: 'clamp(18px, 4vw, 30px)',
                 backgroundColor: 'rgba(11, 18, 42, 0.94)',
                 borderRadius: '16px',
                 border: '1px solid rgba(212, 163, 89, 0.25)',
@@ -633,7 +637,7 @@ export default function CheckoutPage() {
                 }}
               >
                 {isSubmitting ? (
-                  <span>Saving Order in Firebase...</span>
+                  <span>Confirming Order...</span>
                 ) : (
                   <>
                     <span>Confirm &amp; Place Order</span>

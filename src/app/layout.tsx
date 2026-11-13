@@ -6,11 +6,12 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CartDrawer } from '@/components/CartDrawer';
 import { FloatingActions } from '@/components/FloatingActions';
+import { SiteMotion } from '@/components/SiteMotion';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://bhashanipakwan.com'),
-  title: "Bhashani Pakwan Center | Fast Food & B.B.Q - Karachi",
-  description: "Bhashani Pakwan Center in Karachi. Taste the best Charcoal B.B.Q, Crispy Broast, Zinger Burgers, Chicken Karahi, Handi, Rolls & Biryani. Come Hungry, Leave Happy!!",
+  title: "Bhashani Restaurant | Karachi BBQ, Biryani & More",
+  description: "Gather around the table at Bhashani Restaurant in Orangi Town, Karachi. Enjoy fresh charcoal BBQ, karahi, biryani, broast and more, every evening.",
   keywords: [
     "Bhashani Pakwan Center",
     "Bhashani Restaurant",
@@ -28,8 +29,8 @@ export const metadata: Metadata = {
     apple: '/favicon.png',
   },
   openGraph: {
-    title: "Bhashani Pakwan Center | Fast Food & B.B.Q",
-    description: "Come Hungry, Leave Happy..! Authentic BBQ, Broast, Zinger, Karahi & Chinese. Plot No. 32, Akbar Shaheed Chowk, Sector-14/A, Orangi Town, Karachi.",
+    title: "Bhashani Restaurant | Karachi BBQ, Biryani & More",
+    description: "Fresh charcoal BBQ, karahi, biryani and warm hospitality in Orangi Town, Karachi.",
     url: 'https://bhashanipakwan.com',
     siteName: 'Bhashani Pakwan Center',
     images: [
@@ -58,13 +59,15 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <CartProvider>
+            <SiteMotion>
             <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-main)' }}>
               <Header />
-              <main style={{ flex: 1 }}>{children}</main>
+              <main id="site-main" style={{ flex: 1 }}>{children}</main>
               <Footer />
               <CartDrawer />
               <FloatingActions />
             </div>
+            </SiteMotion>
           </CartProvider>
         </AuthProvider>
       </body>

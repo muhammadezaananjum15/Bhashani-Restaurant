@@ -17,8 +17,7 @@ import {
   XCircle,
   AlertCircle,
 } from 'lucide-react';
-import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { subscribeToOrders } from '@/lib/orderStore';
 import { useAuth } from '@/context/AuthContext';
 import { Order, OrderStatus } from '@/lib/types';
 import { RESTAURANT_INFO } from '@/data/menuData';
@@ -59,40 +58,14 @@ export default function OrdersHistoryPage() {
   useEffect(() => {
     if (!user) return;
 
-    try {
-      // Listen to real-time order updates for the logged in user
-      const q = query(
-        collection(db, 'orders'),
-        where('userId', '==', user.uid)
-      );
-
-      const unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          const list: Order[] = [];
-          snapshot.forEach((doc) => {
-            list.push({ id: doc.id, ...(doc.data() as Order) });
-          });
-          // Sort newest first on client to avoid composite index requirements
-          list.sort((a, b) => {
-            const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-            const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-            return timeB - timeA;
-          });
-          setOrders(list);
-          setLoadingOrders(false);
-        },
-        (err) => {
-          console.warn('Orders listener error:', err);
-          setLoadingOrders(false);
-        }
-      );
-
-      return () => unsubscribe();
-    } catch (e) {
-      console.warn('Firestore orders subscription failed:', e);
+    const unsubscribe = subscribeToOrders((allOrders) => {
+      const userOrders = allOrders.filter((o) => o.userId === user.uid);
+      userOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setOrders(userOrders);
       setLoadingOrders(false);
-    }
+    });
+
+    return () => unsubscribe();
   }, [user]);
 
   if (authLoading || (!user && !loadingOrders)) {
@@ -144,20 +117,7 @@ export default function OrdersHistoryPage() {
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, maxWidth: '860px' }}>
         {/* Header */}
-        <div style={{ marginBottom: '36px' }}>
-          <span
-            style={{
-              color: 'var(--gold)',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              display: 'block',
-              marginBottom: '6px',
-            }}
-          >
-            Customer History
-          </span>
+        <div style={{ marginBottom: '32px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <h1 className="font-serif" style={{ fontSize: '2.2rem', color: '#ffffff', fontWeight: 800 }}>
@@ -224,7 +184,7 @@ export default function OrdersHistoryPage() {
                   <div
                     onClick={() => toggleExpand(order.orderId)}
                     style={{
-                      padding: '20px 24px',
+                      padding: 'clamp(14px, 3vw, 20px) clamp(16px, 3.5vw, 24px)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
@@ -292,7 +252,7 @@ export default function OrdersHistoryPage() {
 
                   {/* Expanded Order Details */}
                   {isExpanded && (
-                    <div style={{ padding: '22px 24px', backgroundColor: 'rgba(7, 12, 28, 0.7)' }}>
+                    <div style={{ padding: 'clamp(14px, 3vw, 22px) clamp(16px, 3.5vw, 24px)', backgroundColor: 'rgba(7, 12, 28, 0.7)' }}>
                       {/* Customer & Address Details */}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '20px' }}>
                         <div>

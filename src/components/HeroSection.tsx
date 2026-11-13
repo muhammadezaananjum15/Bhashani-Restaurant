@@ -1,304 +1,145 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, UtensilsCrossed, Flame, Star } from 'lucide-react';
-import { RESTAURANT_INFO } from '@/data/menuData';
+import { ArrowRight, Flame, UtensilsCrossed } from 'lucide-react';
+import { MENU_ITEMS, RESTAURANT_INFO } from '@/data/menuData';
+import { HeroSceneGate } from '@/components/HeroSceneGate';
 
 export const HeroSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const heroCollageItems = MENU_ITEMS.filter((item) =>
+    ['bbq-beef-bihari-boti', 'bbq-malai-tikka', 'ff-zinger-burger'].includes(item.id),
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    let revert = () => {};
+    const cleanups: Array<() => void> = [];
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([gsapModule, triggerModule]) => {
+      if (cancelled) return;
+      const gsap = gsapModule.default;
+      gsap.registerPlugin(triggerModule.ScrollTrigger);
+      const context = gsap.context(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const titleLines = sectionRef.current?.querySelectorAll('.hero-title-mask > span');
+      if (titleLines?.length) gsap.fromTo(titleLines,
+        { yPercent: 112, rotateX: 8, transformOrigin: 'left bottom' },
+        { yPercent: 0, rotateX: 0, duration: 1, stagger: 0.13, ease: 'power4.out', delay: 0.12 });
+      const copyParts = sectionRef.current?.querySelectorAll('.hero-eyebrow, .hero-urdu, .hero-description, .hero-actions, .hero-proof');
+      if (copyParts?.length) gsap.from(copyParts, {
+        autoAlpha: 0, y: 18, duration: 0.65, stagger: 0.075, delay: 0.26, ease: 'power3.out', clearProps: 'all',
+      });
+      const foodFrame = sectionRef.current?.querySelector('.hero-food-frame');
+      if (foodFrame) gsap.fromTo(foodFrame,
+        { autoAlpha: 0, scale: 0.9, y: 22, rotateX: 9, rotateY: -17 },
+        { autoAlpha: 1, scale: 1, y: 0, rotateX: 5, rotateY: -8, rotateZ: -5, duration: 1.2, delay: 0.16, ease: 'power3.out' });
+      const foodTiles = sectionRef.current?.querySelectorAll('.hero-food-tile');
+      if (foodTiles?.length) gsap.fromTo(foodTiles,
+        { autoAlpha: 0, y: 28, scale: .82, rotateZ: 8 },
+        { autoAlpha: 1, y: 0, scale: 1, rotateZ: 0, duration: .85, stagger: .12, delay: .48, ease: 'back.out(1.4)' });
+        gsap.to('.hero-artwork', {
+          yPercent: 8,
+          ease: 'none',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top top', end: 'bottom top', scrub: 0.8 },
+        });
+        const finePointer = window.matchMedia('(pointer: fine)').matches;
+        const device = navigator as Navigator & { deviceMemory?: number };
+        const capable = navigator.hardwareConcurrency > 4 && (device.deviceMemory ?? 8) > 4;
+        if (finePointer && capable) {
+          const artwork = sectionRef.current?.querySelector<HTMLElement>('.hero-artwork');
+          const food = artwork?.querySelector<HTMLElement>('.hero-food-frame');
+          if (artwork && food) {
+            const moveFood = (event: PointerEvent) => {
+              const bounds = artwork.getBoundingClientRect();
+              const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+              const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+              gsap.to(food, { rotateX: 5 - y * 5, rotateY: -8 + x * 7, duration: 0.55, ease: 'power3.out', overwrite: true });
+            };
+            const resetFood = () => gsap.to(food, { rotateX: 5, rotateY: -8, duration: 0.65, ease: 'power3.out', overwrite: true });
+            artwork.addEventListener('pointermove', moveFood);
+            artwork.addEventListener('pointerleave', resetFood);
+            cleanups.push(() => {
+              artwork.removeEventListener('pointermove', moveFood);
+              artwork.removeEventListener('pointerleave', resetFood);
+            });
+          }
+          sectionRef.current?.querySelectorAll<HTMLElement>('.hero-button').forEach((button) => {
+            const moveButton = (event: PointerEvent) => {
+              const bounds = button.getBoundingClientRect();
+              gsap.to(button, {
+                x: ((event.clientX - bounds.left) / bounds.width - 0.5) * 5,
+                y: ((event.clientY - bounds.top) / bounds.height - 0.5) * 4,
+                duration: 0.25,
+                overwrite: true,
+              });
+            };
+            const resetButton = () => gsap.to(button, { x: 0, y: 0, duration: 0.35, ease: 'power2.out', overwrite: true });
+            button.addEventListener('pointermove', moveButton);
+            button.addEventListener('pointerleave', resetButton);
+            cleanups.push(() => {
+              button.removeEventListener('pointermove', moveButton);
+              button.removeEventListener('pointerleave', resetButton);
+            });
+          });
+        }
+      }, sectionRef);
+      revert = () => context.revert();
+    });
+    return () => { cancelled = true; cleanups.forEach((cleanup) => cleanup()); revert(); };
+  }, []);
+
   return (
-    <section
-      style={{
-        position: 'relative',
-        minHeight: '92vh',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        overflow: 'hidden',
-        backgroundColor: '#040710',
-      }}
-    >
-      {/* ── Background Image ── */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-        <Image
-          src="/images/banners/Picture-5.webp"
-          alt="Authentic Karachi BBQ and Dining"
-          fill
-          priority
-          style={{
-            objectFit: 'cover',
-            objectPosition: 'center 40%',
-            filter: 'brightness(0.28) contrast(1.2) saturate(1.2)',
-          }}
-        />
-        {/* Multi-layer cinematic vignette */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'radial-gradient(ellipse at center, rgba(7,12,26,0.3) 0%, rgba(7,12,26,0.75) 60%, #040710 100%)',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(180deg, rgba(4,7,16,0.7) 0%, transparent 35%, rgba(4,7,16,0.97) 100%)',
-          }}
-        />
-      </div>
-
-      {/* ── Grid Pattern Overlay ── */}
-      <div
-        className="grid-pattern"
-        style={{ position: 'absolute', inset: 0, zIndex: 2, opacity: 0.4 }}
-      />
-
-      {/* ── Ambient Glow Orbs ── */}
-      <div
-        className="ambient-orb orb-crimson"
-        style={{ width: '600px', height: '600px', top: '-100px', left: '-150px', zIndex: 2 }}
-      />
-      <div
-        className="ambient-orb orb-gold"
-        style={{ width: '500px', height: '500px', bottom: '100px', right: '-100px', zIndex: 2 }}
-      />
-      <div
-        className="ambient-orb orb-indigo"
-        style={{ width: '400px', height: '400px', top: '40%', left: '40%', zIndex: 2 }}
-      />
-
-      {/* ── Hero Content ── */}
-      <div
-        className="container-custom"
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          paddingTop: 'clamp(80px, 12vh, 130px)',
-          paddingBottom: '40px',
-          margin: 'auto',
-          maxWidth: '1000px',
-          textAlign: 'center',
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {/* Live badge */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'rgba(37,211,102,0.1)',
-            border: '1px solid rgba(37,211,102,0.3)',
-            borderRadius: '100px',
-            padding: '6px 16px',
-            marginBottom: '22px',
-            fontSize: '0.77rem',
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            color: '#6fffa0',
-            textTransform: 'uppercase',
-          }}
-        >
-          <span
-            style={{
-              width: '7px',
-              height: '7px',
-              borderRadius: '50%',
-              background: '#25d366',
-              boxShadow: '0 0 8px #25d366',
-              display: 'inline-block',
-            }}
-          />
-          Open Now • 4PM – 3AM
+    <section ref={sectionRef} className="restaurant-hero" aria-labelledby="hero-title">
+      <div className="hero-backdrop" aria-hidden="true" />
+      <div className="hero-layout container-custom">
+        <div className="hero-copy">
+          <p className="hero-eyebrow"><span /> Charcoal fire. Karachi soul.</p>
+          <p className="hero-urdu urdu-text" lang="ur" dir="rtl">{RESTAURANT_INFO.urduName}</p>
+          <h1 id="hero-title">
+            <span className="hero-title-mask"><span>Made over fire.</span></span>
+            <span className="hero-title-mask hero-title-accent"><span>Made to be shared.</span></span>
+          </h1>
+          <p className="hero-description">
+            From live charcoal-grilled Bihari Boti and Malai Tikka to crisp broast, handi, karahi and loaded zinger burgers. Made fresh every evening in Orangi Town.
+          </p>
+          <div className="hero-actions">
+            <Link href="/menu" className="hero-button hero-button-primary"><UtensilsCrossed size={17} /> Explore the menu <ArrowRight size={16} /></Link>
+            <Link href="/deals" className="hero-button hero-button-secondary"><Flame size={17} /> See today’s deals</Link>
+          </div>
+          <div className="hero-proof" aria-label="Restaurant highlights">
+            <span><b>100%</b> fresh halal</span><i aria-hidden="true" /><span><b>Live</b> charcoal fire</span><i aria-hidden="true" /><span><b>4 PM–3 AM</b> daily</span><i aria-hidden="true" /><span><b>5★</b> guest rated</span>
+          </div>
         </div>
 
-        {/* Urdu Calligraphy */}
-        <div style={{ marginBottom: '16px' }}>
-          <span
-            className="urdu-text"
-            style={{
-              fontSize: 'clamp(1.5rem, 3vw, 2.4rem)',
-              color: 'var(--gold)',
-              fontWeight: 700,
-              display: 'block',
-              textShadow: '0 0 40px rgba(212,163,89,0.5)',
-            }}
-          >
-            {RESTAURANT_INFO.urduName}
-          </span>
-        </div>
-
-        {/* Main Headline */}
-        <h1
-          className="font-serif"
-          style={{
-            fontSize: 'clamp(2.6rem, 6vw, 5rem)',
-            fontWeight: 900,
-            lineHeight: 1.08,
-            color: '#ffffff',
-            marginBottom: '18px',
-            textShadow: '0 4px 40px rgba(0,0,0,0.9)',
-            letterSpacing: '-0.02em',
-          }}
-        >
-          Karachi&apos;s Signature{' '}
-          <br />
-          <span className="gradient-text-flame" style={{ fontStyle: 'italic' }}>
-            Charcoal B.B.Q
-          </span>{' '}
-          <span style={{ color: '#ffffff' }}>&amp;</span>{' '}
-          <span className="text-gold-shimmer">Crispy Broast</span>
-        </h1>
-
-        {/* Tagline */}
-        <p
-          style={{
-            fontSize: 'clamp(0.88rem, 1.5vw, 1.1rem)',
-            color: '#94a3b8',
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            fontWeight: 600,
-            marginBottom: '16px',
-          }}
-        >
-          {RESTAURANT_INFO.tagline}
-        </p>
-
-        {/* Description */}
-        <p
-          style={{
-            fontSize: 'clamp(0.95rem, 1.4vw, 1.05rem)',
-            color: '#94a3b8',
-            maxWidth: '660px',
-            margin: '0 auto 38px',
-            lineHeight: 1.8,
-          }}
-        >
-          From live charcoal-grilled Bihari Boti and skewered Malai Tikka to crunchy
-          quarter chest broasts, handi karahi, and loaded zinger burgers. Prepared fresh
-          every evening at Akbar Shaheed Chowk, Orangi Town, Karachi.
-        </p>
-
-        {/* CTA Buttons */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '14px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <Link href="/menu" className="btn-solid-crimson">
-            <UtensilsCrossed size={17} />
-            <span>Explore Full Menu</span>
-          </Link>
-          <Link href="/deals" className="btn-outline-gold">
-            <Flame size={16} style={{ color: '#ff8a4c' }} />
-            <span>View Hot Deals</span>
-            <ArrowRight size={15} />
-          </Link>
-        </div>
-
-        {/* Stats Bar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: '0',
-            flexWrap: 'wrap',
-            marginTop: '56px',
-            background: 'rgba(10,17,40,0.7)',
-            backdropFilter: 'blur(20px)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: 'var(--r-xl)',
-            padding: '20px 36px',
-            maxWidth: '680px',
-            width: '100%',
-          }}
-        >
-          {[
-            { value: '100%', label: 'Fresh Halal Meat' },
-            { value: 'Live', label: 'Charcoal Fire' },
-            { value: '4–3AM', label: 'Daily Service' },
-            { value: '5★', label: 'Customer Rated' },
-          ].map((stat, i, arr) => (
-            <React.Fragment key={stat.label}>
-              <div style={{ textAlign: 'center', padding: '0 24px' }}>
-                <div
-                  className="font-serif"
-                  style={{
-                    fontSize: '1.4rem',
-                    fontWeight: 900,
-                    color: 'var(--gold-light)',
-                    lineHeight: 1,
-                  }}
-                >
-                  {stat.value}
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    color: 'var(--text-muted)',
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                    marginTop: '4px',
-                  }}
-                >
-                  {stat.label}
-                </div>
+        <figure className="hero-artwork" aria-label="A signature restaurant dish">
+          <div className="hero-art-halo" aria-hidden="true" />
+          <div className="hero-food-frame">
+            <Image
+              src="/images/items/biryani.jpg"
+              alt="Karachi-style chicken biryani with aromatic basmati rice"
+              width={720}
+              height={720}
+              priority
+              sizes="(max-width: 760px) 86vw, (max-width: 1200px) 48vw, 600px"
+              className="hero-food-image"
+            />
+          </div>
+          <div className="hero-food-collage" aria-hidden="true">
+            {heroCollageItems.map((item, index) => (
+              <div className={`hero-food-tile hero-food-tile-${index + 1}`} key={item.id}>
+                <Image src={item.image} alt="" fill sizes="(max-width: 680px) 28vw, 190px" />
+                <span>{item.name}</span>
               </div>
-              {i < arr.length - 1 && (
-                <div
-                  style={{
-                    width: '1px',
-                    height: '36px',
-                    background: 'rgba(255,255,255,0.1)',
-                    flexShrink: 0,
-                  }}
-                />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+            ))}
+          </div>
+          <HeroSceneGate />
+          <figcaption className="hero-dish-caption"><span>From the Bhashani kitchen</span><b>Karachi biryani</b></figcaption>
+          <span className="hero-art-index" aria-hidden="true">01 / SIGNATURE</span>
+        </figure>
       </div>
-
-      {/* ── Premium Wave Curvature Divider ── */}
-      <div className="wave-divider" style={{ position: 'relative', zIndex: 10, marginTop: '-2px' }}>
-        <svg
-          viewBox="0 0 1440 130"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          preserveAspectRatio="none"
-        >
-          {/* Fill wave */}
-          <path
-            d="M0,60 C180,110 360,20 540,75 C720,130 900,15 1080,70 C1200,105 1340,35 1440,55 L1440,130 L0,130 Z"
-            fill="#0c142b"
-          />
-          {/* Glowing gold stroke line */}
-          <path
-            d="M0,60 C180,110 360,20 540,75 C720,130 900,15 1080,70 C1200,105 1340,35 1440,55"
-            className="wave-stroke"
-          />
-          {/* Secondary subtle line */}
-          <path
-            d="M0,75 C200,115 400,40 600,85 C800,130 1000,30 1200,78 C1320,105 1400,52 1440,65"
-            stroke="rgba(212, 163, 89, 0.1)"
-            strokeWidth="1"
-            fill="none"
-          />
-        </svg>
-      </div>
+      <div className="hero-bottom container-custom"><span>Orangi Town · Karachi</span><a href={`tel:${RESTAURANT_INFO.phoneClean}`}>{RESTAURANT_INFO.phone}</a></div>
     </section>
   );
 };

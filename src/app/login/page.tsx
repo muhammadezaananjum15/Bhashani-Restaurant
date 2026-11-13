@@ -12,8 +12,11 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [demoOtp, setDemoOtp] = useState('');
 
-  const { signIn, error, clearError, user } = useAuth();
+  const { signIn, signInWithGoogle, requestPhoneOtp, verifyPhoneOtp, error, clearError, user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/';
@@ -283,6 +286,23 @@ function LoginForm() {
             </button>
           </form>
 
+          <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
+            <button type="button" className="btn-outline-gold" onClick={async () => { try { await signInWithGoogle(); router.push(redirect); } catch (e: any) { setFormError(e.message); } }} style={{ justifyContent: 'center', minHeight: 46 }}>
+              Continue with Google (demo)
+            </button>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+              <input aria-label="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number with country code" className="auth-input" />
+              <button type="button" className="btn-outline-gold" onClick={async () => { try { setDemoOtp(await requestPhoneOtp(phone)); } catch (e: any) { setFormError(e.message); } }}>Send code</button>
+            </div>
+            {demoOtp && <>
+              <p style={{ color: 'var(--gold-light)', fontSize: '.82rem' }}>Demo OTP: {demoOtp}</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+                <input aria-label="One-time code" value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="6 digit code" className="auth-input" inputMode="numeric" />
+                <button type="button" className="btn-solid-crimson" onClick={async () => { try { await verifyPhoneOtp(phone, otp); router.push(redirect); } catch (e: any) { setFormError(e.message); } }}>Verify</button>
+              </div>
+            </>}
+          </div>
+
           {/* Footer note */}
           <div
             style={{
@@ -323,7 +343,7 @@ function LoginForm() {
           }}
         >
           <ShieldCheck size={14} style={{ color: 'var(--gold)' }} />
-          <span>Protected with Firebase Authentication &amp; Firestore Security Rules</span>
+          <span>Protected with Secure Direct Session Management</span>
         </div>
       </div>
     </div>

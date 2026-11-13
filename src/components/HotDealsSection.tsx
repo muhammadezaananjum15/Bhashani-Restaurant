@@ -26,33 +26,17 @@ export const HotDealsSection: React.FC<HotDealsProps> = ({ isPage = false }) => 
     <section
       style={{
         position: 'relative',
-        background: 'linear-gradient(180deg, #0a0e1e 0%, #0c142b 30%, #0c142b 100%)',
+        background: '#0a0e1e',
         paddingTop: isPage ? '60px' : '40px',
         paddingBottom: '0',
         overflow: 'hidden',
       }}
     >
-      {/* Ambient orbs */}
-      <div
-        className="ambient-orb orb-crimson"
-        style={{ width: '600px', height: '600px', top: '-80px', right: '-150px', zIndex: 0 }}
-      />
-      <div
-        className="ambient-orb orb-gold"
-        style={{ width: '400px', height: '400px', bottom: '100px', left: '-80px', zIndex: 0 }}
-      />
-      <div
-        className="grid-pattern"
-        style={{ position: 'absolute', inset: 0, zIndex: 0, opacity: 0.2 }}
-      />
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, paddingBottom: '90px' }}>
         {/* Section Header */}
-        <div style={{ textAlign: 'center', marginBottom: '52px' }}>
-          <div className="section-badge" style={{ marginBottom: '16px' }}>
-            <Zap size={12} />
-            <span>Special Value Combinations</span>
-          </div>
+        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+          <p className="section-kicker">03 — For the whole table</p>
 
           <h2
             className="font-serif"
@@ -64,8 +48,8 @@ export const HotDealsSection: React.FC<HotDealsProps> = ({ isPage = false }) => 
               marginBottom: '14px',
             }}
           >
-            Chef&apos;s{' '}
-            <span className="gradient-text-flame">Hot Deals</span>
+            Deals made{' '}
+            <span className="text-crimson">to share.</span>
           </h2>
 
           <p style={{ color: 'var(--text-secondary)', maxWidth: '560px', margin: '0 auto', fontSize: '0.96rem', lineHeight: 1.7 }}>
@@ -78,7 +62,7 @@ export const HotDealsSection: React.FC<HotDealsProps> = ({ isPage = false }) => 
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(295px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
             gap: '24px',
           }}
         >
@@ -186,8 +170,8 @@ export const HotDealsSection: React.FC<HotDealsProps> = ({ isPage = false }) => 
                 {deal.includes && (
                   <div
                     style={{
-                      background: 'rgba(212,163,89,0.05)',
-                      border: '1px solid rgba(212,163,89,0.15)',
+                      background: 'rgba(79,139,201,0.06)',
+                      border: '1px solid rgba(79,139,201,0.22)',
                       borderRadius: 'var(--r-sm)',
                       padding: '12px 14px',
                       marginBottom: '20px',

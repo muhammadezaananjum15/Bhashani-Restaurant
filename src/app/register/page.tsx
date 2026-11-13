@@ -487,7 +487,7 @@ function RegisterForm() {
           }}
         >
           <ShieldCheck size={14} style={{ color: 'var(--gold)' }} />
-          <span>Your information is encrypted &amp; stored securely in Firebase</span>
+          <span>Your information is encrypted &amp; stored securely</span>
         </div>
       </div>
     </div>

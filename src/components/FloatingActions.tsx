@@ -1,15 +1,32 @@
 'use client';
 
 import React from 'react';
-import { MessageCircle, ShoppingBag } from 'lucide-react';
+import { MessageCircle, ShoppingBag, Bot, X, Send } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { RESTAURANT_INFO } from '@/data/menuData';
 import { useCart } from '@/context/CartContext';
 
 export const FloatingActions: React.FC = () => {
   const { totalItems, subtotal, setIsCartOpen } = useCart();
+  const [chatOpen, setChatOpen] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [reply, setReply] = useState('Welcome to Bhashani Pakwan Center. Ask about our menu, deals, or opening hours.');
 
   return (
     <>
+      <div style={{ position: 'fixed', right: 24, bottom: totalItems ? 146 : 88, zIndex: 960 }}>
+        {chatOpen && <div role="dialog" aria-label="Restaurant chat assistant" className="prestige-card" style={{ width: 'min(340px, calc(100vw - 36px))', padding: 18, marginBottom: 12, background: '#101a2c', boxShadow: '0 18px 50px rgba(0,0,0,.5)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}><strong>Restaurant assistant</strong><button aria-label="Close chat" onClick={() => setChatOpen(false)} style={{ color: 'white', background: 'none', border: 0 }}><X size={18} /></button></div>
+          <p style={{ minHeight: 60, color: 'var(--text-secondary)', fontSize: '.9rem', marginBottom: 12 }}>{reply}</p>
+          <form onSubmit={(event) => { event.preventDefault(); const q = question.toLowerCase(); setReply(q.includes('hour') || q.includes('open') ? `We are open ${RESTAURANT_INFO.hours}.` : q.includes('deal') ? 'Explore today’s bundles on our Hot Deals page.' : 'Browse our full menu and current prices online, or contact us on WhatsApp for help.'); setQuestion(''); }} style={{ display: 'flex', gap: 8 }}>
+            <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask us something" aria-label="Message" className="auth-input" />
+            <button aria-label="Send message" className="btn-solid-crimson" style={{ padding: 10 }}><Send size={16} /></button>
+          </form>
+          <Link href="/menu" onClick={() => setChatOpen(false)} style={{ display: 'inline-block', color: 'var(--gold-light)', marginTop: 10, fontSize: '.85rem' }}>Browse menu</Link>
+        </div>}
+        <button type="button" onClick={() => setChatOpen((value) => !value)} aria-label={chatOpen ? 'Close assistant' : 'Open restaurant assistant'} style={{ width: 48, height: 48, borderRadius: '50%', border: '1px solid rgba(255,255,255,.2)', color: 'white', background: '#263a34', display: 'grid', placeItems: 'center', marginLeft: 'auto', cursor: 'pointer', boxShadow: '0 8px 22px rgba(0,0,0,.4)' }}><Bot size={22} /></button>
+      </div>
       {/* Bottom Floating Bar when items in Cart */}
       {totalItems > 0 && (
         <div

@@ -13,29 +13,17 @@ export const FlyersSection: React.FC = () => {
       id="flyers"
       style={{
         position: 'relative',
-        background: 'linear-gradient(180deg, #080d1e 0%, #0c142b 30%, #0c142b 100%)',
+        background: '#080d1e',
         paddingTop: '50px',
         paddingBottom: '0',
         overflow: 'hidden',
       }}
     >
-      {/* Ambient orbs */}
-      <div
-        className="ambient-orb orb-indigo"
-        style={{ width: '500px', height: '500px', top: '-60px', left: '-80px', zIndex: 0 }}
-      />
-      <div
-        className="ambient-orb orb-gold"
-        style={{ width: '400px', height: '400px', bottom: '50px', right: '-60px', zIndex: 0 }}
-      />
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, paddingBottom: '90px' }}>
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <div className="section-badge" style={{ marginBottom: '16px' }}>
-            <FileImage size={12} />
-            <span>Authentic Takeaway Cards</span>
-          </div>
+        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
+          <p className="section-kicker">04 — Take the menu with you</p>
           <h2
             className="font-serif"
             style={{
@@ -47,7 +35,7 @@ export const FlyersSection: React.FC = () => {
             }}
           >
             Printed{' '}
-            <span className="gradient-text-gold">Menu Flyers</span>
+            <span className="text-gold">Menu Flyers</span>
           </h2>
           <p
             style={{
@@ -67,8 +55,8 @@ export const FlyersSection: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
-            gap: '32px',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+            gap: '24px',
             maxWidth: '980px',
             margin: '0 auto',
           }}
@@ -89,7 +77,7 @@ export const FlyersSection: React.FC = () => {
                 style={{
                   position: 'relative',
                   width: '100%',
-                  height: '400px',
+                  height: 'clamp(260px, 45vw, 400px)',
                   backgroundColor: '#050914',
                   overflow: 'hidden',
                 }}
@@ -124,25 +112,7 @@ export const FlyersSection: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card number badge */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '14px',
-                    right: '14px',
-                    background: 'rgba(7,12,26,0.9)',
-                    backdropFilter: 'blur(10px)',
-                    border: '1px solid var(--gold-border)',
-                    borderRadius: 'var(--r-sm)',
-                    padding: '4px 12px',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    color: 'var(--gold-light)',
-                    letterSpacing: '0.1em',
-                  }}
-                >
-                  Card {index + 1} / 2
-                </div>
+
               </div>
 
               {/* Footer */}

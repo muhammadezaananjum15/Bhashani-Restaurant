@@ -25,14 +25,7 @@ import {
   AlertTriangle,
   UserX,
 } from 'lucide-react';
-import {
-  collection,
-  onSnapshot,
-  doc,
-  updateDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { subscribeToOrders, updateOrderStatus } from '@/lib/orderStore';
 import { useAuth } from '@/context/AuthContext';
 import { Order, OrderStatus } from '@/lib/types';
 import { getStatusBadgeStyle } from '@/app/orders/page';
@@ -62,38 +55,21 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (!authLoading) {
       if (!user) {
-        router.push('/admin/login');
+        router.push('/login?redirect=/admin');
       }
     }
   }, [user, authLoading, router]);
 
-  // Real-time Firestore orders listener for Admin
+  // Real-time orders listener for Admin
   useEffect(() => {
     if (!user || !isAdmin) return;
 
-    try {
-      const ordersCol = collection(db, 'orders');
-      const unsubscribe = onSnapshot(
-        ordersCol,
-        (snapshot) => {
-          const list: Order[] = [];
-          snapshot.forEach((docSnap) => {
-            list.push({ id: docSnap.id, ...(docSnap.data() as Order) });
-          });
-          setOrders(list);
-          setLoadingOrders(false);
-        },
-        (err) => {
-          console.warn('Admin orders subscription notice:', err);
-          setLoadingOrders(false);
-        }
-      );
-
-      return () => unsubscribe();
-    } catch (e) {
-      console.warn('Error setting up admin listener:', e);
+    const unsubscribe = subscribeToOrders((allOrders) => {
+      setOrders(allOrders);
       setLoadingOrders(false);
-    }
+    });
+
+    return () => unsubscribe();
   }, [user, isAdmin]);
 
   // Status Metrics calculation
@@ -166,19 +142,12 @@ export default function AdminDashboardPage() {
   const handleUpdateStatus = async (orderId: string, newStatus: OrderStatus) => {
     setUpdatingId(orderId);
     try {
-      const orderRef = doc(db, 'orders', orderId);
-      await updateDoc(orderRef, {
-        status: newStatus,
-        updatedAt: serverTimestamp(),
-      });
-
-      // Update selected order modal if active
-      if (selectedOrder && selectedOrder.orderId === orderId) {
+      updateOrderStatus(orderId, newStatus);
+      if (selectedOrder && (selectedOrder.orderId === orderId || selectedOrder.id === orderId)) {
         setSelectedOrder((prev) => (prev ? { ...prev, status: newStatus } : null));
       }
     } catch (err) {
       console.error('Failed to update order status:', err);
-      alert('Error updating order status in Firestore. Please verify Firestore rules.');
     } finally {
       setUpdatingId(null);
     }
@@ -306,30 +275,7 @@ export default function AdminDashboardPage() {
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <span
-                style={{
-                  backgroundColor: 'rgba(212, 163, 89, 0.15)',
-                  border: '1px solid var(--gold-border)',
-                  color: 'var(--gold-light)',
-                  padding: '3px 10px',
-                  borderRadius: '100px',
-                  fontSize: '0.74rem',
-                  fontWeight: 800,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                }}
-              >
-                <ShieldCheck size={12} />
-                Restaurant Owner
-              </span>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>• Live Kitchen Dispatch</span>
-            </div>
-
-            <h1 className="font-serif" style={{ fontSize: '2.2rem', color: '#ffffff', fontWeight: 900 }}>
+            <h1 className="font-serif" style={{ fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', color: '#ffffff', fontWeight: 900 }}>
               Bhashani Orders Command Center
             </h1>
           </div>

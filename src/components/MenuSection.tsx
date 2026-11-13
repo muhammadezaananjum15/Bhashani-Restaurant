@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Search, Plus, Check, MessageCircle } from 'lucide-react';
 import { MENU_ITEMS, CATEGORIES, MenuItem, RESTAURANT_INFO } from '@/data/menuData';
@@ -15,6 +15,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, { label: string; price: number }>>({});
   const [addedItemEffect, setAddedItemEffect] = useState<string | null>(null);
+  const resultsGrid = useRef<HTMLDivElement>(null);
 
   const { addToCart } = useCart();
 
@@ -29,6 +30,23 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
       return matchesCategory && matchesSearch;
     });
   }, [activeCategory, searchQuery]);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let revert = () => {};
+    let cancelled = false;
+    void import('gsap').then(({ default: gsap }) => {
+      if (cancelled || !resultsGrid.current) return;
+      const context = gsap.context(() => {
+        gsap.fromTo('.menu-result-card', { autoAlpha: 0, y: 18, rotateX: 2 }, {
+          autoAlpha: 1, y: 0, rotateX: 0, duration: .48, stagger: .035,
+          ease: 'power3.out', clearProps: 'transform,opacity,visibility',
+        });
+      }, resultsGrid);
+      revert = () => context.revert();
+    });
+    return () => { cancelled = true; revert(); };
+  }, [filteredItems]);
 
   const handleSizeChange = (itemId: string, size: { label: string; price: number }) => {
     setSelectedSizes((prev) => ({
@@ -49,6 +67,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
 
   return (
     <section
+      className="menu-section"
       style={{
         position: 'relative',
         backgroundColor: '#080e22',
@@ -58,20 +77,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
     >
       <div className="container-custom" style={{ position: 'relative', zIndex: 10 }}>
         {/* Section Header */}
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <span
-            style={{
-              color: '#d4a359',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              display: 'block',
-              marginBottom: '8px',
-            }}
-          >
-            Karachi Culinary Collection
-          </span>
+        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
 
           <h2
             className="font-serif"
@@ -92,54 +98,29 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
         </div>
 
         {/* Clean Search Input */}
-        <div
-          style={{
-            maxWidth: '560px',
-            margin: '0 auto 28px',
-            position: 'relative',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              backgroundColor: 'rgba(12, 20, 43, 0.9)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '10px 18px',
-            }}
-          >
-            <Search size={18} style={{ color: '#94a3b8', marginRight: '12px', flexShrink: 0 }} />
+        <div className="menu-search-wrap">
+          <label className="menu-search" htmlFor="menu-dish-search">
+            <Search size={19} aria-hidden="true" />
             <input
+              id="menu-dish-search"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search dishes (e.g. zinger, bihari boti, karahi, fries)..."
-              style={{
-                width: '100%',
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                color: '#ffffff',
-                fontSize: '0.92rem',
-                fontFamily: 'inherit',
-              }}
+              className="menu-search-input"
+              aria-label="Search menu dishes"
             />
             {searchQuery && (
               <button
+                type="button"
+                className="menu-search-clear"
                 onClick={() => setSearchQuery('')}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                }}
+                aria-label="Clear menu search"
               >
                 Clear
               </button>
             )}
-          </div>
+          </label>
         </div>
 
         {/* Category Navigation Pills (No tacky AI emojis/badges) */}
@@ -160,6 +141,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
+                aria-pressed={isActive}
                 style={{
                   padding: '9px 18px',
                   borderRadius: 'var(--radius-sm)',
@@ -181,6 +163,8 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
 
         {/* Count Note */}
         <div
+          ref={resultsGrid}
+          className="menu-results-grid"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -200,7 +184,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
             gap: '24px',
           }}
         >
@@ -214,7 +198,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
             return (
               <div
                 key={item.id}
-                className="prestige-card"
+                className="prestige-card menu-result-card"
                 style={{
                   overflow: 'hidden',
                   display: 'flex',

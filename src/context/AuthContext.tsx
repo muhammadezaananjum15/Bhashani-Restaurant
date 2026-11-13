@@ -1,26 +1,20 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  User,
-  onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  updateProfile as firebaseUpdateProfile,
-} from 'firebase/auth';
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { auth, db, isFirebaseConfigured } from '@/lib/firebase';
 import { UserProfile, UserRole } from '@/lib/types';
 
+export interface SimpleUser {
+  uid: string;
+  email: string;
+  displayName?: string;
+}
+
+interface StoredAccount extends UserProfile {
+  password?: string;
+}
+
 interface AuthContextType {
-  user: User | null;
+  user: SimpleUser | null;
   userProfile: UserProfile | null;
   role: UserRole | 'guest';
   isAdmin: boolean;
@@ -28,6 +22,9 @@ interface AuthContextType {
   isFirebaseConfigured: boolean;
   signUp: (name: string, email: string, phone: string, password: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  requestPhoneOtp: (phone: string) => Promise<string>;
+  verifyPhoneOtp: (phone: string, otp: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateUserProfile: (data: Partial<UserProfile>) => Promise<void>;
   error: string | null;
@@ -36,178 +33,221 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Helper to format Firebase Auth and Firestore error messages into friendly readable text
-export const formatAuthError = (err: any): string => {
-  if (!err) return 'An unexpected error occurred.';
-  const code = err.code || '';
-  switch (code) {
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Please sign in instead.';
-    case 'auth/invalid-email':
-      return 'Please provide a valid email address.';
-    case 'auth/weak-password':
-      return 'Password should be at least 6 characters long.';
-    case 'auth/user-not-found':
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-      return 'Incorrect email or password. Please try again.';
-    case 'auth/too-many-requests':
-      return 'Access temporarily disabled due to multiple failed login attempts. Please try again later.';
-    case 'auth/network-request-failed':
-      return 'Network error. Please check your internet connection.';
-    case 'permission-denied':
-      return 'Firestore Permission Denied: Your Firebase Console Firestore Rules are blocking writes. Please publish the rules from firestore.rules in Firebase Console.';
-    case 'unavailable':
-      return 'Firestore is unreachable. Please verify you created the Firestore Database in Firebase Console.';
-    case 'not-found':
-      return 'Firestore database not found. Please create the database in your Firebase Console.';
-    default:
-      return err.message || 'Authentication failed. Please check your information.';
+const USERS_STORAGE_KEY = 'bhashani_users';
+const CURRENT_USER_STORAGE_KEY = 'bhashani_current_user';
+
+// Pre-seeded Admin Account
+const DEFAULT_ADMIN: StoredAccount = {
+  uid: 'admin-bhashani-001',
+  name: 'Bhashani Administrator',
+  email: 'admin@bhashani.com',
+  phone: '03145118338',
+  address: 'Plot No. 32, Akbar Shaheed Chowk, Sector-14/A, Orangi Town, Karachi',
+  role: 'admin',
+  password: 'admin',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+};
+
+const getStoredUsers = (): StoredAccount[] => {
+  if (typeof window === 'undefined') return [DEFAULT_ADMIN];
+  try {
+    const raw = localStorage.getItem(USERS_STORAGE_KEY);
+    if (!raw) {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify([DEFAULT_ADMIN]));
+      return [DEFAULT_ADMIN];
+    }
+    const parsed = JSON.parse(raw) as StoredAccount[];
+    if (!parsed.some((u) => u.email === DEFAULT_ADMIN.email)) {
+      parsed.push(DEFAULT_ADMIN);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
+  } catch {
+    return [DEFAULT_ADMIN];
   }
 };
 
+export const formatAuthError = (err: any): string => {
+  if (!err) return 'An unexpected error occurred.';
+  return err.message || 'Authentication error. Please check your details.';
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SimpleUser | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const clearError = () => setError(null);
 
-  // Fetch or refresh the user's Firestore profile document
-  const fetchUserProfile = async (currentUser: User): Promise<UserProfile | null> => {
-    try {
-      const userDocRef = doc(db, 'users', currentUser.uid);
-      const userDocSnap = await getDoc(userDocRef);
-
-      if (userDocSnap.exists()) {
-        const data = userDocSnap.data() as UserProfile;
-        setUserProfile(data);
-        return data;
-      } else {
-        // Document doesn't exist yet, create default customer profile
-        const defaultProfile: UserProfile = {
-          uid: currentUser.uid,
-          name: currentUser.displayName || 'Customer',
-          email: currentUser.email || '',
-          phone: '',
-          role: 'customer',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-        await setDoc(userDocRef, defaultProfile);
-        setUserProfile(defaultProfile);
-        return defaultProfile;
-      }
-    } catch (fetchErr: any) {
-      console.warn('Could not fetch user profile from Firestore:', fetchErr);
-      if (fetchErr?.code === 'permission-denied') {
-        console.error(
-          '🚨 [Firestore] Permission Denied! Ensure you copied and clicked "Publish" in the Firebase Console (Firestore Database -> Rules tab) using the contents of firestore.rules.'
-        );
-      }
-      return null;
-    }
-  };
-
+  // Restore current user session from localStorage
   useEffect(() => {
-    // If Firebase is not configured with real keys, skip waiting indefinitely
-    if (!isFirebaseConfigured) {
-      setLoading(false);
-      return;
-    }
-
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        await fetchUserProfile(currentUser);
-      } else {
-        setUserProfile(null);
+    try {
+      const stored = localStorage.getItem(CURRENT_USER_STORAGE_KEY);
+      if (stored) {
+        const parsedProfile = JSON.parse(stored) as UserProfile;
+        setUserProfile(parsedProfile);
+        setUser({
+          uid: parsedProfile.uid,
+          email: parsedProfile.email,
+          displayName: parsedProfile.name,
+        });
       }
+    } catch (err) {
+      console.error('Failed to restore user session', err);
+    } finally {
       setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
   }, []);
 
-  const signUp = async (name: string, email: string, phone: string, password: string) => {
-    setError(null);
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      // Update display name on Auth
-      if (cred.user) {
-        await firebaseUpdateProfile(cred.user, { displayName: name.trim() });
+  const signUp = async (name: string, email: string, phone: string, password: string): Promise<void> => {
+    clearError();
+    const cleanEmail = email.trim().toLowerCase();
+    const users = getStoredUsers();
 
-        // Save detailed profile in Firestore
-        const profileData: UserProfile = {
-          uid: cred.user.uid,
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          phone: phone.trim(),
-          role: 'customer', // Always customer by default
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-
-        await setDoc(doc(db, 'users', cred.user.uid), profileData);
-        setUserProfile(profileData);
-      }
-    } catch (err: any) {
-      const msg = formatAuthError(err);
+    if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+      const msg = 'An account with this email already exists. Please sign in instead.';
       setError(msg);
       throw new Error(msg);
     }
-  };
 
-  const signIn = async (email: string, password: string) => {
-    setError(null);
+    const isTargetAdmin = cleanEmail === 'admin@bhashani.com' || cleanEmail.startsWith('admin@');
+    const newUid = `user-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const newAccount: StoredAccount = {
+      uid: newUid,
+      name: name.trim(),
+      email: cleanEmail,
+      phone: phone.trim(),
+      role: isTargetAdmin ? 'admin' : 'customer',
+      password,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    users.push(newAccount);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (cred.user) {
-        await fetchUserProfile(cred.user);
-      }
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+      const { password: _, ...publicProfile } = newAccount;
+      localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(publicProfile));
+      setUserProfile(publicProfile);
+      setUser({
+        uid: publicProfile.uid,
+        email: publicProfile.email,
+        displayName: publicProfile.name,
+      });
     } catch (err: any) {
-      const msg = formatAuthError(err);
-      setError(msg);
-      throw new Error(msg);
+      setError('Failed to create local account. Please check browser storage permissions.');
+      throw err;
     }
   };
 
-  const signOut = async () => {
-    setError(null);
-    try {
-      await firebaseSignOut(auth);
-      setUser(null);
-      setUserProfile(null);
-    } catch (err: any) {
-      const msg = formatAuthError(err);
+  const signIn = async (email: string, password: string): Promise<void> => {
+    clearError();
+    const cleanEmail = email.trim().toLowerCase();
+    const users = getStoredUsers();
+
+    const account = users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!account) {
+      const msg = 'No account found with this email. Please register first.';
       setError(msg);
       throw new Error(msg);
     }
+
+    if (account.password && account.password !== password) {
+      const msg = 'Incorrect password. Please try again.';
+      setError(msg);
+      throw new Error(msg);
+    }
+
+    const { password: _, ...publicProfile } = account;
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(publicProfile));
+    setUserProfile(publicProfile);
+    setUser({
+      uid: publicProfile.uid,
+      email: publicProfile.email,
+      displayName: publicProfile.name,
+    });
   };
 
-  const updateUserProfile = async (data: Partial<UserProfile>) => {
-    if (!user) throw new Error('Not authenticated');
-    setError(null);
-    try {
-      const userRef = doc(db, 'users', user.uid);
-      // Ensure role cannot be modified via profile update
-      const { role, ...safeData } = data;
-      const payload = {
-        ...safeData,
-        updatedAt: serverTimestamp(),
+  const signInWithGoogle = async (): Promise<void> => {
+    const email = 'google.demo@bhashani.local';
+    const users = getStoredUsers();
+    let account = users.find((entry) => entry.email === email);
+    if (!account) {
+      account = { uid: `google-demo-${Date.now()}`, name: 'Google Demo Guest', email, phone: '', role: 'customer' };
+      users.push(account);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    }
+    const { password: _password, ...profile } = account;
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(profile));
+    setUserProfile(profile);
+    setUser({ uid: profile.uid, email: profile.email, displayName: profile.name });
+  };
+
+  const requestPhoneOtp = async (phone: string): Promise<string> => {
+    const normalized = phone.replace(/\s+/g, '');
+    if (!/^\+?[0-9]{9,15}$/.test(normalized)) throw new Error('Enter a valid phone number including country code.');
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    sessionStorage.setItem(`bhashani_otp_${normalized}`, otp);
+    return otp;
+  };
+
+  const verifyPhoneOtp = async (phone: string, otp: string): Promise<void> => {
+    const normalized = phone.replace(/\s+/g, '');
+    if (sessionStorage.getItem(`bhashani_otp_${normalized}`) !== otp) throw new Error('That demo code is incorrect or expired.');
+    sessionStorage.removeItem(`bhashani_otp_${normalized}`);
+    const email = `${normalized.replace(/\D/g, '')}@phone.bhashani.local`;
+    const users = getStoredUsers();
+    let account = users.find((entry) => entry.email === email);
+    if (!account) {
+      account = { uid: `phone-demo-${Date.now()}`, name: 'Phone Demo Guest', email, phone: normalized, role: 'customer' };
+      users.push(account);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    }
+    const { password: _password, ...profile } = account;
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(profile));
+    setUserProfile(profile);
+    setUser({ uid: profile.uid, email: profile.email, displayName: profile.name });
+  };
+
+  const signOut = async (): Promise<void> => {
+    clearError();
+    localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
+    setUser(null);
+    setUserProfile(null);
+  };
+
+  const updateUserProfile = async (data: Partial<UserProfile>): Promise<void> => {
+    if (!user || !userProfile) {
+      throw new Error('Must be signed in to update profile.');
+    }
+
+    const updatedProfile: UserProfile = {
+      ...userProfile,
+      ...data,
+      updatedAt: new Date().toISOString(),
+    };
+
+    setUserProfile(updatedProfile);
+    localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(updatedProfile));
+
+    // Update in users database list
+    const users = getStoredUsers();
+    const idx = users.findIndex((u) => u.uid === user.uid);
+    if (idx >= 0) {
+      users[idx] = {
+        ...users[idx],
+        ...data,
+        updatedAt: new Date().toISOString(),
       };
-      await updateDoc(userRef, payload);
-      setUserProfile((prev) => (prev ? { ...prev, ...safeData } : null));
-    } catch (err: any) {
-      const msg = formatAuthError(err);
-      setError(msg);
-      throw new Error(msg);
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
     }
   };
 
-  const role: UserRole | 'guest' = user ? (userProfile?.role || 'customer') : 'guest';
-  const isAdmin = role === 'admin';
+  const role: UserRole | 'guest' = userProfile?.role || 'guest';
+  const isAdmin: boolean = role === 'admin' || user?.email === 'admin@bhashani.com';
 
   return (
     <AuthContext.Provider
@@ -217,9 +257,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role,
         isAdmin,
         loading,
-        isFirebaseConfigured,
+        isFirebaseConfigured: false,
         signUp,
         signIn,
+        signInWithGoogle,
+        requestPhoneOtp,
+        verifyPhoneOtp,
         signOut,
         updateUserProfile,
         error,

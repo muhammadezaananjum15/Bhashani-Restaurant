@@ -19,19 +19,6 @@ export default function DealsPage() {
         }}
       >
         <div className="container-custom">
-          <span
-            style={{
-              color: '#d4a359',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              display: 'block',
-              marginBottom: '8px',
-            }}
-          >
-            Special Value Combinations
-          </span>
           <h1
             className="font-serif"
             style={{

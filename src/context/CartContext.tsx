@@ -2,6 +2,9 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { MenuItem } from '@/data/menuData';
+import { useAuth } from '@/context/AuthContext';
+import { useRouter, usePathname } from 'next/navigation';
+import { mergeCartItem, getCartSubtotal } from '@/lib/cartLogic';
 
 export interface CartItem {
   id: string; // unique item id + size
@@ -11,6 +14,7 @@ export interface CartItem {
   quantity: number;
   size?: string;
   image: string;
+  options?: string[];
 }
 
 interface CartContextType {
@@ -28,45 +32,45 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOwner, setCartOwner] = useState<string | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Load from local storage on mount
+  const storageKey = user ? `bhashani_cart_${user.uid}` : null;
+  // Each signed-in demo account has a separate persistent cart.
   useEffect(() => {
+    if (authLoading) return;
     try {
-      const saved = localStorage.getItem('bhashani_cart');
-      if (saved) {
-        setCart(JSON.parse(saved));
-      }
+      setCart(storageKey ? JSON.parse(localStorage.getItem(storageKey) || '[]') : []);
+      setCartOwner(storageKey);
     } catch {
-      // fallback
+      setCart([]);
+      setCartOwner(storageKey);
     }
-  }, []);
+  }, [storageKey, authLoading]);
 
   // Save to local storage on change
   useEffect(() => {
     try {
-      localStorage.setItem('bhashani_cart', JSON.stringify(cart));
+      if (storageKey && cartOwner === storageKey) localStorage.setItem(storageKey, JSON.stringify(cart));
     } catch {
       // fallback
     }
-  }, [cart]);
+  }, [cart, storageKey, cartOwner]);
 
-  const addToCart = (item: MenuItem, selectedSize?: { label: string; price: number }) => {
+  const addToCart = (item: MenuItem, selectedSize?: { label: string; price: number }): boolean => {
+    if (!user) {
+      router.push(`/login?redirect=${encodeURIComponent(pathname || '/menu')}`);
+      return false;
+    }
     const itemPrice = selectedSize ? selectedSize.price : item.price;
     const cartItemId = selectedSize ? `${item.id}-${selectedSize.label}` : item.id;
     const itemName = selectedSize ? `${item.name} (${selectedSize.label})` : item.name;
 
-    setCart((prev) => {
-      const existing = prev.find((i) => i.id === cartItemId);
-      if (existing) {
-        return prev.map((i) =>
-          i.id === cartItemId ? { ...i, quantity: i.quantity + 1 } : i
-        );
-      }
-      return [
-        ...prev,
-        {
+    setCart((prev) => mergeCartItem(prev, {
           id: cartItemId,
           menuItemId: item.id,
           name: itemName,
@@ -74,11 +78,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           quantity: 1,
           size: selectedSize?.label,
           image: item.image,
-        },
-      ];
-    });
+          options: selectedSize ? [selectedSize.label] : [],
+        }));
 
     setIsCartOpen(true);
+    return true;
   };
 
   const removeFromCart = (cartItemId: string) => {
@@ -102,7 +106,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = getCartSubtotal(cart);
 
   return (
     <CartContext.Provider

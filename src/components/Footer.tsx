@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
         backgroundColor: '#040710',
         color: '#cbd5e1',
         overflow: 'hidden',
-        borderTop: '1px solid rgba(212, 163, 89, 0.15)',
+        borderTop: '1px solid rgba(79, 139, 201, 0.26)',
       }}
     >
       {/* Ambient glow */}

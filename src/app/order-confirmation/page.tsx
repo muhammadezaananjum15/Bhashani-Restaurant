@@ -4,8 +4,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock, Phone, MapPin, ClipboardList, Utensils, MessageCircle, ChevronRight, ShieldCheck } from 'lucide-react';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { getOrderById } from '@/lib/orderStore';
 import { Order } from '@/lib/types';
 import { RESTAURANT_INFO } from '@/data/menuData';
 
@@ -22,20 +21,9 @@ function ConfirmationContent() {
       return;
     }
 
-    const fetchOrder = async () => {
-      try {
-        const orderSnap = await getDoc(doc(db, 'orders', orderId));
-        if (orderSnap.exists()) {
-          setOrder(orderSnap.data() as Order);
-        }
-      } catch (err) {
-        console.error('Error fetching order:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrder();
+    const fetched = getOrderById(orderId);
+    setOrder(fetched);
+    setLoading(false);
   }, [orderId]);
 
   if (loading) {
