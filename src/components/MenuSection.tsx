@@ -15,54 +15,29 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSizes, setSelectedSizes] = useState<Record<string, { label: string; price: number }>>({});
   const [addedItemEffect, setAddedItemEffect] = useState<string | null>(null);
-  const resultsGrid = useRef<HTMLDivElement>(null);
+  const catBar = useRef<HTMLDivElement>(null);
 
   const { addToCart } = useCart();
 
-  // Filter items based on category and search query
   const filteredItems = useMemo(() => {
     return MENU_ITEMS.filter((item) => {
       const matchesCategory = activeCategory === 'all' ? true : item.category === activeCategory;
       const matchesSearch =
         item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.description.toLowerCase().includes(searchQuery.toLowerCase());
-
       return matchesCategory && matchesSearch;
     });
   }, [activeCategory, searchQuery]);
 
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let revert = () => {};
-    let cancelled = false;
-    void import('gsap').then(({ default: gsap }) => {
-      if (cancelled || !resultsGrid.current) return;
-      const context = gsap.context(() => {
-        gsap.fromTo('.menu-result-card', { autoAlpha: 0, y: 18, rotateX: 2 }, {
-          autoAlpha: 1, y: 0, rotateX: 0, duration: .48, stagger: .035,
-          ease: 'power3.out', clearProps: 'transform,opacity,visibility',
-        });
-      }, resultsGrid);
-      revert = () => context.revert();
-    });
-    return () => { cancelled = true; revert(); };
-  }, [filteredItems]);
-
   const handleSizeChange = (itemId: string, size: { label: string; price: number }) => {
-    setSelectedSizes((prev) => ({
-      ...prev,
-      [itemId]: size,
-    }));
+    setSelectedSizes((prev) => ({ ...prev, [itemId]: size }));
   };
 
   const handleAddToCart = (item: MenuItem) => {
     const size = item.sizes ? selectedSizes[item.id] || item.sizes[0] : undefined;
     addToCart(item, size);
-
     setAddedItemEffect(item.id);
-    setTimeout(() => {
-      setAddedItemEffect(null);
-    }, 1200);
+    setTimeout(() => setAddedItemEffect(null), 1200);
   };
 
   return (
@@ -70,69 +45,110 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
       className="menu-section"
       style={{
         position: 'relative',
-        backgroundColor: '#080e22',
-        paddingTop: isPage ? '50px' : '40px',
+        backgroundColor: '#ffffff',
+        paddingTop: isPage ? '40px' : '32px',
         paddingBottom: '80px',
       }}
     >
       <div className="container-custom" style={{ position: 'relative', zIndex: 10 }}>
-        {/* Section Header */}
-        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
+        {/* ── Section header ── */}
+        {!isPage && (
+          <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+            <p
+              style={{
+                color: 'var(--crimson, #b81522)',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                marginBottom: '8px',
+              }}
+            >
+              Curated Culinary Selection
+            </p>
+            <h2
+              className="font-serif"
+              style={{
+                fontSize: 'clamp(2rem, 4vw, 3rem)',
+                color: '#151515',
+                fontWeight: 700,
+                lineHeight: 1.1,
+                marginBottom: '10px',
+              }}
+            >
+              Restaurant Menu &amp; Rates
+            </h2>
+            <p
+              style={{
+                color: '#646059',
+                maxWidth: '560px',
+                margin: '0 auto',
+                fontSize: '0.94rem',
+                lineHeight: 1.65,
+              }}
+            >
+              Prepared fresh to order with live charcoal grilling, authentic Karachi spice blends, and the finest halal cuts.
+            </p>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                justifyContent: 'center',
+                marginTop: '18px',
+              }}
+            >
+              <span style={{ flex: 1, maxWidth: '100px', height: '1px', background: '#e2ded8' }} />
+              <span style={{ color: 'var(--crimson, #b81522)', fontSize: '0.85rem' }}>✦ ❖ ✦</span>
+              <span style={{ flex: 1, maxWidth: '100px', height: '1px', background: '#e2ded8' }} />
+            </div>
+          </div>
+        )}
 
-          <h2
-            className="font-serif"
-            style={{
-              fontSize: 'clamp(2.2rem, 4vw, 3.4rem)',
-              color: '#ffffff',
-              fontWeight: 700,
-              lineHeight: 1.15,
-              marginBottom: '10px',
-            }}
-          >
-            Restaurant Menu &amp; Rates
-          </h2>
-
-          <p style={{ color: 'var(--text-secondary)', maxWidth: '580px', margin: '0 auto', fontSize: '0.96rem' }}>
-            Every dish is cooked fresh to order with authentic seasonings, live charcoal grilling, and traditional Karachi recipes.
-          </p>
-        </div>
-
-        {/* Clean Search Input */}
-        <div className="menu-search-wrap">
-          <label className="menu-search" htmlFor="menu-dish-search">
-            <Search size={19} aria-hidden="true" />
+        {/* ── Search bar ── */}
+        <div style={{ maxWidth: '560px', margin: '0 auto 28px' }}>
+          <div className="menu-search-wrap">
+            <Search size={18} style={{ color: '#78716c', marginRight: '10px', flexShrink: 0 }} aria-hidden="true" />
             <input
-              id="menu-dish-search"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes (e.g. zinger, bihari boti, karahi, fries)..."
-              className="menu-search-input"
+              placeholder="Search dishes — biryani, karahi, burger, roll…"
               aria-label="Search menu dishes"
+              className="menu-search-input"
             />
             {searchQuery && (
               <button
                 type="button"
-                className="menu-search-clear"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear menu search"
+                aria-label="Clear search"
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#78716c',
+                  cursor: 'pointer',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  flexShrink: 0,
+                  padding: '4px 8px',
+                }}
               >
                 Clear
               </button>
             )}
-          </label>
+          </div>
         </div>
 
-        {/* Category Navigation Pills (No tacky AI emojis/badges) */}
+        {/* ── Category pills ── */}
         <div
+          ref={catBar}
           className="no-scrollbar"
           style={{
             display: 'flex',
             gap: '8px',
             overflowX: 'auto',
-            paddingBottom: '12px',
-            marginBottom: '32px',
-            WebkitOverflowScrolling: 'touch',
+            paddingBottom: '4px',
+            marginBottom: '36px',
           }}
         >
           {CATEGORIES.map((cat) => {
@@ -142,18 +158,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
                 aria-pressed={isActive}
-                style={{
-                  padding: '9px 18px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: isActive ? '1px solid #d4a359' : '1px solid rgba(255, 255, 255, 0.08)',
-                  backgroundColor: isActive ? '#141e3d' : 'rgba(10, 16, 35, 0.6)',
-                  color: isActive ? '#f3cf8a' : '#94a3b8',
-                  fontSize: '0.86rem',
-                  fontWeight: isActive ? 700 : 500,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.2s ease',
-                }}
+                className={isActive ? 'menu-cat-pill menu-cat-pill--active' : 'menu-cat-pill'}
               >
                 {cat.name}
               </button>
@@ -161,208 +166,135 @@ export const MenuSection: React.FC<MenuSectionProps> = ({ isPage = false }) => {
           })}
         </div>
 
-        {/* Count Note */}
+        {/* ── Results meta ── */}
         <div
-          ref={resultsGrid}
-          className="menu-results-grid"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '20px',
-            color: '#64748b',
-            fontSize: '0.86rem',
+            marginBottom: '24px',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}
         >
-          <span>Available offerings: {filteredItems.length}</span>
+          <span style={{ color: '#646059', fontSize: '0.86rem', fontWeight: 500 }}>
+            {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'} available
+          </span>
           {searchQuery && (
-            <span style={{ color: '#d4a359' }}>Showing results for &ldquo;{searchQuery}&rdquo;</span>
+            <span style={{ color: 'var(--crimson, #b81522)', fontSize: '0.86rem', fontWeight: 600 }}>
+              Showing results for &ldquo;{searchQuery}&rdquo;
+            </span>
           )}
         </div>
 
-        {/* Menu Items Grid */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-            gap: '24px',
-          }}
-        >
-          {filteredItems.map((item) => {
-            const currentSize = item.sizes
-              ? selectedSizes[item.id] || item.sizes[0]
-              : undefined;
-            const displayPrice = currentSize ? currentSize.price : item.price;
-            const isJustAdded = addedItemEffect === item.id;
+        {/* ── Menu grid ── */}
+        {filteredItems.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '64px 20px', color: '#646059' }}>
+            <p style={{ fontSize: '1.05rem', fontWeight: 600 }}>No dishes found for &ldquo;{searchQuery}&rdquo;.</p>
+            <button
+              onClick={() => { setSearchQuery(''); setActiveCategory('all'); }}
+              style={{ marginTop: '12px', background: 'none', border: 'none', color: 'var(--crimson, #b81522)', cursor: 'pointer', fontSize: '0.92rem', fontWeight: 600, textDecoration: 'underline' }}
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="menu-items-grid">
+            {filteredItems.map((item) => {
+              const currentSize = item.sizes ? selectedSizes[item.id] || item.sizes[0] : undefined;
+              const displayPrice = currentSize ? currentSize.price : item.price;
+              const isJustAdded = addedItemEffect === item.id;
 
-            return (
-              <div
-                key={item.id}
-                className="prestige-card menu-result-card"
-                style={{
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                {/* Food Image */}
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '100%',
-                    height: '185px',
-                    backgroundColor: '#050914',
-                  }}
-                >
-                  <Image
-                    src={item.image}
-                    alt={item.name}
-                    fill
-                    style={{ objectFit: 'cover' }}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 25vw"
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'linear-gradient(180deg, transparent 65%, rgba(14, 23, 49, 0.95) 100%)',
-                    }}
-                  />
-                </div>
+              return (
+                <article key={item.id} className="food-card">
+                  {/* Food image */}
+                  <div className="food-card__img-wrap">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      className="food-card__img"
+                      sizes="(max-width: 480px) 100vw, (max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                    />
+                    {/* gradient overlay */}
+                    <div className="food-card__img-fade" aria-hidden="true" />
 
-                {/* Details */}
-                <div style={{ padding: '18px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <h3
-                    style={{
-                      fontSize: '1.08rem',
-                      fontWeight: 700,
-                      color: '#ffffff',
-                      lineHeight: 1.3,
-                      marginBottom: '6px',
-                    }}
-                  >
-                    {item.name}
-                  </h3>
+                  </div>
 
-                  <p
-                    style={{
-                      fontSize: '0.82rem',
-                      color: 'var(--text-muted)',
-                      lineHeight: 1.45,
-                      marginBottom: '14px',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {item.description}
-                  </p>
+                  {/* Card body */}
+                  <div className="food-card__body">
+                    <h3 className="food-card__name">{item.name}</h3>
+                    <p className="food-card__desc">{item.description}</p>
 
-                  {/* Size Selectors (e.g. Half / Full for Karahi and Handi) */}
-                  {item.sizes && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '6px',
-                        marginBottom: '14px',
-                        backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                        padding: '3px',
-                        borderRadius: '6px',
-                      }}
-                    >
-                      {item.sizes.map((s) => {
-                        const isSelected = currentSize?.label === s.label;
-                        return (
-                          <button
-                            key={s.label}
-                            onClick={() => handleSizeChange(item.id, s)}
-                            style={{
-                              flex: 1,
-                              padding: '5px 8px',
-                              borderRadius: '4px',
-                              border: 'none',
-                              fontSize: '0.74rem',
-                              fontWeight: isSelected ? 700 : 500,
-                              backgroundColor: isSelected ? '#b81522' : 'transparent',
-                              color: isSelected ? '#ffffff' : '#cbd5e1',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                            }}
-                          >
-                            {s.label}
-                          </button>
-                        );
-                      })}
+                    {/* Size selector */}
+                    <div className={item.sizes ? 'food-card__sizes' : 'food-card__sizes food-card__sizes--empty'}>
+                      {item.sizes ? item.sizes.map((s) => {
+                          const isSelected = currentSize?.label === s.label;
+                          return (
+                            <button
+                              key={s.label}
+                              type="button"
+                              onClick={() => handleSizeChange(item.id, s)}
+                              className={isSelected ? 'food-card__size-btn food-card__size-btn--active' : 'food-card__size-btn'}
+                            >
+                              {s.label}
+                            </button>
+                          );
+                        }) : <span aria-hidden="true" />}
                     </div>
-                  )}
 
-                  {/* Price & Action Footer */}
-                  <div
-                    style={{
-                      marginTop: 'auto',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingTop: '12px',
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-                    }}
-                  >
-                    <div>
-                      <div
-                        style={{
-                          fontSize: '1.18rem',
-                          fontWeight: 700,
-                          color: '#f3cf8a',
-                          fontFamily: 'var(--font-serif)',
-                        }}
-                      >
-                        <span style={{ fontSize: '0.8rem', fontWeight: 500, marginRight: '2px' }}>Rs.</span>
-                        {displayPrice}
+                    {/* Price + actions footer */}
+                    <div className="food-card__footer">
+                      <div className="food-card__price">
+                        <span className="food-card__price-currency">PKR</span>
+                        <span className="food-card__price-amount">{displayPrice.toLocaleString()}</span>
+                        {item.originalPrice && (
+                          <span className="food-card__price-was">
+                            {item.originalPrice.toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="food-card__actions">
+                        {/* WhatsApp quick order */}
+                        <a
+                          href={`https://wa.me/${RESTAURANT_INFO.phoneClean}?text=Hello%20Bhashani!%20I%20want%20to%20order%20${encodeURIComponent(item.name)}${currentSize ? `%20(${currentSize.label})` : ''}%20PKR%20${displayPrice}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="food-card__wa-btn"
+                          title="Order on WhatsApp"
+                          aria-label={`Order ${item.name} on WhatsApp`}
+                        >
+                          <MessageCircle size={15} />
+                        </a>
+
+                        {/* Add to cart */}
+                        <button
+                          type="button"
+                          onClick={() => handleAddToCart(item)}
+                          className={isJustAdded ? 'food-card__add-btn food-card__add-btn--added' : 'food-card__add-btn'}
+                          aria-label={`Add ${item.name} to cart`}
+                        >
+                          {isJustAdded ? (
+                            <>
+                              <Check size={14} />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={14} />
+                              <span>Add to Cart</span>
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
-
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <a
-                        href={`https://wa.me/${RESTAURANT_INFO.phoneClean}?text=Hello%20Bhashani%20Pakwan!%20I%20want%20to%20order%20${encodeURIComponent(item.name)}${currentSize ? `%20(${currentSize.label})` : ''}%20(Rs.%20${displayPrice})`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-outline-gold"
-                        style={{ padding: '7px 10px', borderRadius: '4px' }}
-                        title="Order via WhatsApp"
-                      >
-                        <MessageCircle size={15} />
-                      </a>
-
-                      <button
-                        onClick={() => handleAddToCart(item)}
-                        className="btn-solid-crimson"
-                        style={{
-                          padding: '7px 14px',
-                          fontSize: '0.82rem',
-                          borderRadius: '4px',
-                          backgroundColor: isJustAdded ? '#1a6f44' : undefined,
-                        }}
-                      >
-                        {isJustAdded ? (
-                          <>
-                            <Check size={14} />
-                            <span>Added</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={14} />
-                            <span>Add</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

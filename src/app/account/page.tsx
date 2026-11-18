@@ -33,7 +33,7 @@ export default function AccountPage() {
 
   if (loading || !user) {
     return (
-      <div style={{ minHeight: '80vh', backgroundColor: '#070c1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="account-loading" style={{ minHeight: '80vh', backgroundColor: '#070c1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: 'var(--gold-light)', fontSize: '1.1rem' }}>Loading account details...</div>
       </div>
     );
@@ -62,6 +62,7 @@ export default function AccountPage() {
 
   return (
     <div
+      className="account-page"
       style={{
         minHeight: '85vh',
         backgroundColor: '#070c1a',
@@ -81,7 +82,7 @@ export default function AccountPage() {
 
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, maxWidth: '800px' }}>
         {/* Page Title */}
-        <div style={{ marginBottom: '32px' }}>
+        <div className="account-heading" style={{ marginBottom: '32px' }}>
           <span
             style={{
               color: 'var(--gold)',
@@ -135,7 +136,7 @@ export default function AccountPage() {
 
         {/* Profile Card */}
         <div
-          className="prestige-card"
+          className="prestige-card account-profile-card"
           style={{
             padding: '36px',
             backgroundColor: 'rgba(11, 18, 42, 0.94)',
@@ -145,6 +146,7 @@ export default function AccountPage() {
         >
           {savedSuccess && (
             <div
+              className="account-success"
               style={{
                 backgroundColor: 'rgba(37, 211, 102, 0.15)',
                 border: '1px solid rgba(37, 211, 102, 0.35)',
@@ -165,6 +167,7 @@ export default function AccountPage() {
 
           {updateError && (
             <div
+              className="account-error"
               style={{
                 backgroundColor: 'rgba(184, 21, 34, 0.15)',
                 border: '1px solid rgba(184, 21, 34, 0.4)',
@@ -187,6 +190,7 @@ export default function AccountPage() {
                   Full Name
                 </label>
                 <div
+                  className="account-control"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -221,6 +225,7 @@ export default function AccountPage() {
                   Email Address (Verified)
                 </label>
                 <div
+                  className="account-control account-control--readonly"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -256,6 +261,7 @@ export default function AccountPage() {
                   Delivery Contact Phone
                 </label>
                 <div
+                  className="account-control"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -290,6 +296,7 @@ export default function AccountPage() {
                   Account Status
                 </label>
                 <div
+                  className="account-control account-status-control"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -315,6 +322,7 @@ export default function AccountPage() {
                 Default Delivery Address (Orangi Town / Karachi)
               </label>
               <div
+                className="account-control account-address-control"
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -344,7 +352,7 @@ export default function AccountPage() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
+            <div className="account-form-actions" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
               <button
                 type="submit"
                 disabled={isSaving}

@@ -20,8 +20,9 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   isFirebaseConfigured: boolean;
-  signUp: (name: string, email: string, phone: string, password: string) => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (name: string, email: string, phone: string, password: string, address?: string) => Promise<void>;
+  signIn: (identifier: string, password: string) => Promise<void>;
+  resetPassword: (identifier: string, newPassword?: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   requestPhoneOtp: (phone: string) => Promise<string>;
   verifyPhoneOtp: (phone: string, otp: string) => Promise<void>;
@@ -101,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const signUp = async (name: string, email: string, phone: string, password: string): Promise<void> => {
+  const signUp = async (name: string, email: string, phone: string, password: string, address?: string): Promise<void> => {
     clearError();
     const cleanEmail = email.trim().toLowerCase();
     const users = getStoredUsers();
@@ -120,6 +121,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       name: name.trim(),
       email: cleanEmail,
       phone: phone.trim(),
+      address: address ? address.trim() : '',
       role: isTargetAdmin ? 'admin' : 'customer',
       password,
       createdAt: new Date().toISOString(),
@@ -143,14 +145,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const signIn = async (email: string, password: string): Promise<void> => {
+  const signIn = async (identifier: string, password: string): Promise<void> => {
     clearError();
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPhoneDigits = identifier.replace(/\D/g, '');
     const users = getStoredUsers();
 
-    const account = users.find((u) => u.email.toLowerCase() === cleanEmail);
+    const account = users.find((u) => {
+      const emailMatches = u.email && u.email.toLowerCase() === cleanId;
+      const phoneDigits = u.phone ? u.phone.replace(/\D/g, '') : '';
+      const phoneMatches = cleanPhoneDigits.length >= 7 && (phoneDigits === cleanPhoneDigits || phoneDigits.endsWith(cleanPhoneDigits) || cleanPhoneDigits.endsWith(phoneDigits));
+      return emailMatches || phoneMatches;
+    });
+
     if (!account) {
-      const msg = 'No account found with this email. Please register first.';
+      const msg = 'No account found with this email or phone number. Please register first.';
       setError(msg);
       throw new Error(msg);
     }
@@ -169,6 +178,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: publicProfile.email,
       displayName: publicProfile.name,
     });
+  };
+
+  const resetPassword = async (identifier: string, newPassword?: string): Promise<void> => {
+    clearError();
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPhoneDigits = identifier.replace(/\D/g, '');
+    const users = getStoredUsers();
+
+    const idx = users.findIndex((u) => {
+      const emailMatches = u.email && u.email.toLowerCase() === cleanId;
+      const phoneDigits = u.phone ? u.phone.replace(/\D/g, '') : '';
+      const phoneMatches = cleanPhoneDigits.length >= 7 && (phoneDigits === cleanPhoneDigits || phoneDigits.endsWith(cleanPhoneDigits) || cleanPhoneDigits.endsWith(phoneDigits));
+      return emailMatches || phoneMatches;
+    });
+
+    if (idx < 0) {
+      const msg = 'No registered account found with that email or phone number.';
+      setError(msg);
+      throw new Error(msg);
+    }
+
+    const nextPassword = newPassword && newPassword.length >= 6 ? newPassword : 'password123';
+    users[idx] = {
+      ...users[idx],
+      password: nextPassword,
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
   };
 
   const signInWithGoogle = async (): Promise<void> => {
@@ -260,6 +297,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isFirebaseConfigured: false,
         signUp,
         signIn,
+        resetPassword,
         signInWithGoogle,
         requestPhoneOtp,
         verifyPhoneOtp,

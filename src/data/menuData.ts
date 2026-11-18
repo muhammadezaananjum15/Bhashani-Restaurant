@@ -107,7 +107,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sandwich',
     description: 'Signature layered sandwich packed with spiced chicken, egg, fresh greens, melted cheese, and creamy sauce.',
     price: 400,
-    image: '/images/banners/Picture-2.webp',
+    image: '/images/items/20.webp',
     popular: true
   },
   {
@@ -116,7 +116,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sandwich',
     description: 'Classic toasted triple-decker sandwich loaded with tender shredded chicken, egg, and fresh garden veggies.',
     price: 380,
-    image: '/images/items/20.webp'
+    image: '/images/items/19.webp'
   },
   {
     id: 'sw-club-cheese',
@@ -157,7 +157,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sandwich',
     description: 'Generous multi-layered club sandwich filled with velvety charcoal malai chicken and creamy dressing.',
     price: 420,
-    image: '/images/banners/Picture-2.webp'
+    image: '/images/items/18.webp'
   },
   {
     id: 'sw-malai-club-cheese',
@@ -182,7 +182,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sandwich',
     description: 'Triple-decker stacked sandwich loaded with crunchy golden fried chicken fillets and savory sauce.',
     price: 420,
-    image: '/images/items/19.webp',
+    image: '/images/items/20.webp',
     popular: true
   },
   {
@@ -191,7 +191,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sandwich',
     description: 'Crispy golden fried fillet combined with warm melted cheese slice and garlic herb sauce.',
     price: 420,
-    image: '/images/items/19.webp'
+    image: '/images/items/16.webp'
   },
   {
     id: 'sw-bbq',
@@ -251,7 +251,8 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'roll',
     description: 'Tender chicken marinated in cream and mild green cardamom, rolled with fresh mint and onions.',
     price: 220,
-    image: '/images/items/paratha-roll.jpg'
+    image: '/images/dishes/chicken-malai-paratha-roll.jpg',
+    popular: true
   },
   {
     id: 'roll-chicken-malai-mayo-garlic',
@@ -259,7 +260,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'roll',
     description: 'Melt-in-mouth malai boti infused with creamy garlic mayonnaise in a crisp golden paratha.',
     price: 250,
-    image: '/images/items/paratha-roll.jpg',
+    image: '/images/dishes/chicken-malai-paratha-roll.jpg',
     popular: true
   },
   {
@@ -328,7 +329,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Fresh tender chicken breast portion deep-fried under pressure to golden crispy crunch. Served with dinner roll and fries.',
     price: 500,
-    image: '/images/banners/Picture-5.webp',
+    image: '/images/items/27.webp',
     popular: true
   },
   {
@@ -408,7 +409,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Classic seasoned chicken patty grilled and served with fresh lettuce, tomato, and savory dressing.',
     price: 320,
-    image: '/images/banners/Picture-3.webp'
+    image: '/images/items/24.webp'
   },
   {
     id: 'ff-chicken-burger-jumbo',
@@ -416,7 +417,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Double chicken patties stacked high with cheese and vegetables on a toasted bun.',
     price: 420,
-    image: '/images/banners/Picture-4.webp'
+    image: '/images/items/25.webp'
   },
   {
     id: 'ff-chicken-spicy-burger',
@@ -441,7 +442,8 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Pure ground beef patty seasoned with house spices and seared to juicy perfection.',
     price: 350,
-    image: '/images/items/23.webp'
+    image: '/images/dishes/beef-burger.jpg',
+    popular: true
   },
   {
     id: 'ff-beef-burger-jumbo',
@@ -449,7 +451,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Giant beef burger with double meat patties, caramelized onions, and house burger relish.',
     price: 450,
-    image: '/images/items/26.webp',
+    image: '/images/dishes/beef-burger.jpg',
     popular: true
   },
   {
@@ -458,7 +460,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'fast-food',
     description: 'Juicy seared beef patty covered with melted cheddar cheese, pickles, and classic sauce.',
     price: 400,
-    image: '/images/items/23.webp',
+    image: '/images/dishes/beef-burger.jpg',
     popular: true
   },
   {
@@ -478,7 +480,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'karahi',
     description: 'Classic wok-cooked chicken prepared with ripe tomatoes, ginger juliennes, green chilies, and freshly roasted black pepper.',
     price: 900,
-    image: '/images/items/chicken-karahi.jpg',
+    image: '/images/dishes/chicken-karahi.jpg',
     popular: true,
     sizes: [
       { label: 'Half Karahi', price: 900 },
@@ -573,7 +575,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'biryani',
     description: 'Traditional Karachi style fragrant long-grain basmati rice layered with spicy chicken masala, saffron, and tender potatoes.',
     price: 300,
-    image: '/images/items/biryani.jpg',
+    image: '/images/dishes/chicken-biryani.jpg',
     popular: true
   },
   {
@@ -690,7 +692,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'bbq-chicken',
     description: 'Signature charcoal-grilled chicken breast quarter marinated in curd, lemon juice, and secret fiery spices.',
     price: 450,
-    image: '/images/items/f07be7cc-4304-4748-b720-0203e3c855e6.webp',
+    image: '/images/dishes/chicken-tikka.jpg',
     popular: true
   },
   {
@@ -745,7 +747,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'bbq-beef',
     description: 'Finely minced beef blended with aromatic spices, onions, and fresh mint, charcoal-grilled on metal skewers.',
     price: 440,
-    image: '/images/items/76.webp',
+    image: '/images/dishes/beef-seekh-kabab.jpg',
     popular: true
   },
   {
@@ -809,7 +811,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sides',
     description: 'Fresh chilled yogurt seasoned with roasted cumin and crushed mint.',
     price: 30,
-    image: '/images/items/76.webp'
+    image: '/images/items/14.webp'
   },
   {
     id: 'side-salad',
@@ -817,7 +819,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'sides',
     description: 'Crisp sliced onions, cucumber, tomatoes, and lemon wedges.',
     price: 50,
-    image: '/images/items/76.webp'
+    image: '/images/items/15.webp'
   },
   {
     id: 'side-sting',
@@ -875,7 +877,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'extras',
     description: 'Sweet and creamy shredded cabbage and carrot salad.',
     price: 50,
-    image: '/images/banners/Picture-2.webp'
+    image: '/images/items/9.webp'
   }
 ];
 

@@ -14,14 +14,16 @@ export default function AboutPage() {
     <div style={{ backgroundColor: '#070c1a', color: '#f8fafc' }}>
       {/* Header Banner */}
       <div
+        className="cultural-pattern-bg"
         style={{
           backgroundColor: '#0a1024',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          padding: '60px 0 35px',
+          borderBottom: '1px solid rgba(212, 163, 89, 0.2)',
+          padding: '65px 0 40px',
           textAlign: 'center',
         }}
       >
         <div className="container-custom">
+          <div className="editorial-kicker">Since Inception in Karachi</div>
           <h1
             className="font-serif"
             style={{
@@ -33,9 +35,12 @@ export default function AboutPage() {
           >
             The Bhashani Heritage
           </h1>
-          <p style={{ color: '#94a3b8', maxWidth: '580px', margin: '0 auto', fontSize: '0.96rem' }}>
+          <p style={{ color: '#94a3b8', maxWidth: '620px', margin: '0 auto', fontSize: '0.98rem' }}>
             Built on culinary honesty, live charcoal fire, and the authentic spices of Karachi.
           </p>
+          <div className="cultural-divider" style={{ margin: '20px auto 0' }}>
+            <span className="cultural-divider-icon">✦ ❖ ✦</span>
+          </div>
         </div>
       </div>
 

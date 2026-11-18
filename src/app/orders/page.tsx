@@ -229,7 +229,7 @@ export default function OrdersHistoryPage() {
                           Total
                         </span>
                         <span style={{ color: 'var(--gold-light)', fontWeight: 800, fontSize: '1.18rem', fontFamily: 'var(--font-serif)' }}>
-                          Rs. {order.total}
+                          PKR {order.total.toLocaleString()}
                         </span>
                       </div>
 
@@ -293,7 +293,7 @@ export default function OrdersHistoryPage() {
                                 {it.name} <span style={{ color: 'var(--text-muted)' }}>× {it.quantity}</span>
                               </span>
                               <span style={{ color: 'var(--gold-light)', fontWeight: 600 }}>
-                                Rs. {it.price * it.quantity}
+                                PKR {(it.price * it.quantity).toLocaleString()}
                               </span>
                             </div>
                           ))}
@@ -304,17 +304,17 @@ export default function OrdersHistoryPage() {
                       <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                           <span>Subtotal:</span>
-                          <span>Rs. {order.subtotal}</span>
+                          <span>PKR {order.subtotal.toLocaleString()}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                           <span>Delivery Fee:</span>
                           <span style={{ color: order.deliveryFee === 0 ? 'var(--emerald)' : 'var(--gold)' }}>
-                            {order.deliveryFee === 0 ? 'FREE' : `Rs. ${order.deliveryFee}`}
+                            {order.deliveryFee === 0 ? 'FREE' : `PKR ${order.deliveryFee}`}
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.05rem', fontWeight: 800, color: '#ffffff', paddingTop: '8px' }}>
                           <span>Total:</span>
-                          <span style={{ color: 'var(--gold-light)', fontFamily: 'var(--font-serif)' }}>Rs. {order.total}</span>
+                          <span style={{ color: 'var(--gold-light)', fontFamily: 'var(--font-serif)' }}>PKR {order.total.toLocaleString()}</span>
                         </div>
                       </div>
 

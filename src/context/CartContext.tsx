@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { MenuItem } from '@/data/menuData';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter, usePathname } from 'next/navigation';
 import { mergeCartItem, getCartSubtotal } from '@/lib/cartLogic';
 
 export interface CartItem {
@@ -33,53 +32,71 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
-  const pathname = usePathname();
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [cartOwner, setCartOwner] = useState<string | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [initialized, setInitialized] = useState(false);
 
-  const storageKey = user ? `bhashani_cart_${user.uid}` : null;
-  // Each signed-in demo account has a separate persistent cart.
+  const storageKey = user ? `bhashani_cart_${user.uid}` : 'bhashani_cart_guest';
+
+  // Restore cart on load, and migrate guest cart to user cart upon logging in
   useEffect(() => {
     if (authLoading) return;
     try {
-      setCart(storageKey ? JSON.parse(localStorage.getItem(storageKey) || '[]') : []);
-      setCartOwner(storageKey);
+      if (user) {
+        const userSaved = JSON.parse(localStorage.getItem(`bhashani_cart_${user.uid}`) || '[]');
+        const guestSaved = JSON.parse(localStorage.getItem('bhashani_cart_guest') || '[]');
+
+        if (guestSaved && guestSaved.length > 0) {
+          // Merge guest items into user cart
+          let merged = [...userSaved];
+          for (const gItem of guestSaved) {
+            merged = mergeCartItem(merged, gItem);
+          }
+          setCart(merged);
+          localStorage.setItem(`bhashani_cart_${user.uid}`, JSON.stringify(merged));
+          // Clear guest cart once merged
+          localStorage.removeItem('bhashani_cart_guest');
+        } else {
+          setCart(userSaved);
+        }
+      } else {
+        const guestSaved = JSON.parse(localStorage.getItem('bhashani_cart_guest') || '[]');
+        setCart(guestSaved);
+      }
     } catch {
       setCart([]);
-      setCartOwner(storageKey);
+    } finally {
+      setInitialized(true);
     }
-  }, [storageKey, authLoading]);
+  }, [user, authLoading]);
 
-  // Save to local storage on change
+  // Save to active storage key on change
   useEffect(() => {
+    if (!initialized) return;
     try {
-      if (storageKey && cartOwner === storageKey) localStorage.setItem(storageKey, JSON.stringify(cart));
+      localStorage.setItem(storageKey, JSON.stringify(cart));
     } catch {
       // fallback
     }
-  }, [cart, storageKey, cartOwner]);
+  }, [cart, storageKey, initialized]);
 
   const addToCart = (item: MenuItem, selectedSize?: { label: string; price: number }): boolean => {
-    if (!user) {
-      router.push(`/login?redirect=${encodeURIComponent(pathname || '/menu')}`);
-      return false;
-    }
     const itemPrice = selectedSize ? selectedSize.price : item.price;
     const cartItemId = selectedSize ? `${item.id}-${selectedSize.label}` : item.id;
     const itemName = selectedSize ? `${item.name} (${selectedSize.label})` : item.name;
 
-    setCart((prev) => mergeCartItem(prev, {
-          id: cartItemId,
-          menuItemId: item.id,
-          name: itemName,
-          price: itemPrice,
-          quantity: 1,
-          size: selectedSize?.label,
-          image: item.image,
-          options: selectedSize ? [selectedSize.label] : [],
-        }));
+    setCart((prev) =>
+      mergeCartItem(prev, {
+        id: cartItemId,
+        menuItemId: item.id,
+        name: itemName,
+        price: itemPrice,
+        quantity: 1,
+        size: selectedSize?.label,
+        image: item.image,
+        options: selectedSize ? [selectedSize.label] : [],
+      })
+    );
 
     setIsCartOpen(true);
     return true;
@@ -103,7 +120,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = () => {
+    setCart([]);
+    try {
+      localStorage.removeItem(storageKey);
+      localStorage.removeItem('bhashani_cart_guest');
+    } catch {
+      // fallback
+    }
+  };
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = getCartSubtotal(cart);

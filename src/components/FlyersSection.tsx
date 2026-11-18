@@ -23,19 +23,18 @@ export const FlyersSection: React.FC = () => {
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, paddingBottom: '90px' }}>
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-          <p className="section-kicker">04 — Take the menu with you</p>
+          <div className="editorial-kicker">Official Restaurant Documentation</div>
           <h2
             className="font-serif"
             style={{
-              fontSize: 'clamp(2rem, 4vw, 3.2rem)',
+              fontSize: 'clamp(2.2rem, 4vw, 3.2rem)',
               color: '#ffffff',
-              fontWeight: 900,
+              fontWeight: 700,
               marginBottom: '12px',
-              lineHeight: 1.1,
+              lineHeight: 1.15,
             }}
           >
-            Printed{' '}
-            <span className="text-gold">Menu Flyers</span>
+            Printed Menu Flyers
           </h2>
           <p
             style={{
@@ -46,9 +45,11 @@ export const FlyersSection: React.FC = () => {
               lineHeight: 1.7,
             }}
           >
-            Verified takeaway rate cards of Bhashani Pakwan Center. Click on either flyer to examine
-            high-resolution scans of our official menu.
+            Official takeaway rate cards of Bhashani Pakwan Center. Click on either flyer to examine high-resolution scans of our original takeaway menu.
           </p>
+          <div className="cultural-divider">
+            <span className="cultural-divider-icon">✦ ❖ ✦</span>
+          </div>
         </div>
 
         {/* 2 Flyer Cards */}

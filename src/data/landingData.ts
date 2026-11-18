@@ -1,10 +1,10 @@
 export const GALLERY_IMAGES = [
-  { src: '/images/items/biryani.jpg', alt: 'Aromatic Karachi chicken biryani' },
-  { src: '/images/items/zinger-burger.jpg', alt: 'Crispy chicken zinger burger' },
-  { src: '/images/items/chicken-karahi.jpg', alt: 'Traditional chicken karahi' },
-  { src: '/images/items/chicken-handi.jpg', alt: 'Creamy chicken handi' },
-  { src: '/images/items/paratha-roll.jpg', alt: 'Fresh paratha roll' },
-  { src: '/images/items/white-karahi.jpg', alt: 'Chicken white karahi' },
+  { src: '/images/dishes/chicken-biryani.jpg', alt: 'Aromatic Karachi chicken biryani' },
+  { src: '/images/dishes/beef-burger.jpg', alt: 'Juicy gourmet beef burger' },
+  { src: '/images/dishes/chicken-karahi.jpg', alt: 'Traditional wok-cooked chicken karahi' },
+  { src: '/images/dishes/chicken-tikka.jpg', alt: 'Charcoal grilled chicken tikka' },
+  { src: '/images/dishes/beef-seekh-kabab.jpg', alt: 'Charred beef seekh kababs' },
+  { src: '/images/dishes/chicken-malai-paratha-roll.jpg', alt: 'Creamy chicken malai paratha roll' },
   { src: '/images/banners/Picture-1.webp', alt: 'Bhashani restaurant dining' },
   { src: '/images/banners/Picture-2.webp', alt: 'Freshly prepared restaurant food' },
   { src: '/images/banners/Picture-3.webp', alt: 'Charcoal barbecue platter' },
@@ -16,9 +16,9 @@ export const GALLERY_IMAGES = [
 ];
 
 export const KITCHEN_STORIES = [
-  { title: 'From the grill', copy: 'Charcoal-fired skewers, marinated slowly and finished over live embers.', points: ['Beef Bihari Boti', 'Chicken Malai Tikka', 'Seekh Kabab'], image: '/images/items/paratha-roll.jpg' },
-  { title: 'From the karahi', copy: 'Comforting, made-to-order karahi and handi, full of Karachi spice and warmth.', points: ['Chicken Karahi', 'White Karahi', 'Chicken Handi'], image: '/images/items/chicken-karahi.jpg' },
-  { title: 'For the late hours', copy: 'Crispy broast, burgers and biryani, prepared fresh until 3 AM every night.', points: ['Crispy Broast', 'Zinger Burger', 'Chicken Biryani'], image: '/images/items/biryani.jpg' },
+  { title: 'From the grill', copy: 'Charcoal-fired skewers, marinated slowly and finished over live embers.', points: ['Beef Bihari Boti', 'Chicken Malai Tikka', 'Seekh Kabab'], image: '/images/dishes/beef-seekh-kabab.jpg' },
+  { title: 'From the karahi', copy: 'Comforting, made-to-order karahi and handi, full of Karachi spice and warmth.', points: ['Chicken Karahi', 'White Karahi', 'Chicken Handi'], image: '/images/dishes/chicken-karahi.jpg' },
+  { title: 'For the late hours', copy: 'Crispy broast, burgers and biryani, prepared fresh until 3 AM every night.', points: ['Crispy Broast', 'Zinger Burger', 'Chicken Biryani'], image: '/images/dishes/chicken-biryani.jpg' },
 ];
 
 // The live site has no supplied guest review yet; use the verified house promise transparently.

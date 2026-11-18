@@ -183,7 +183,7 @@ function ConfirmationContent() {
                       {item.name} <span style={{ color: 'var(--text-muted)' }}>× {item.quantity}</span>
                     </span>
                     <span style={{ color: 'var(--gold-light)', fontWeight: 600 }}>
-                      Rs. {item.price * item.quantity}
+                      PKR {(item.price * item.quantity).toLocaleString()}
                     </span>
                   </div>
                 ))}
@@ -196,7 +196,7 @@ function ConfirmationContent() {
                 <span style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>Payment ({order.paymentMethod}):</span>
               </div>
               <div style={{ color: 'var(--gold-light)', fontWeight: 800, fontSize: '1.25rem', fontFamily: 'var(--font-serif)' }}>
-                Rs. {order.total}
+                PKR {order.total.toLocaleString()}
               </div>
             </div>
           </div>
@@ -204,21 +204,21 @@ function ConfirmationContent() {
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
-          <Link href="/orders" className="btn-solid-crimson" style={{ flex: 1, justifyContent: 'center', minWidth: '180px' }}>
-            <ClipboardList size={16} />
-            <span>Track in Order History</span>
-          </Link>
-
           <a
             href={`https://wa.me/${RESTAURANT_INFO.phoneClean}?text=Hello%20Bhashani%20Pakwan!%20I%20just%20placed%20order%20%23${orderId || ''}%20for%20delivery.`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-whatsapp-subtle"
-            style={{ flex: 1, justifyContent: 'center', minWidth: '180px' }}
+            className="btn-solid-crimson"
+            style={{ flex: 1, justifyContent: 'center', minWidth: '180px', padding: '13px' }}
           >
-            <MessageCircle size={16} />
-            <span>Contact Kitchen on WhatsApp</span>
+            <MessageCircle size={17} />
+            <span>Open WhatsApp Kitchen Chat</span>
           </a>
+
+          <Link href="/orders" className="btn-outline-gold" style={{ flex: 1, justifyContent: 'center', minWidth: '180px', padding: '13px' }}>
+            <ClipboardList size={16} />
+            <span>Track in Order History</span>
+          </Link>
         </div>
       </div>
     </div>

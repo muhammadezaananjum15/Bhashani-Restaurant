@@ -91,7 +91,7 @@ export default function Home() {
   const [serviceIndex, setServiceIndex] = useState(0);
   const housePromise = TESTIMONIALS[0];
   const featured = useMemo(() => {
-    const wanted = ['bbq-beef-bihari-boti', 'bbq-malai-tikka', 'ff-zinger-burger'];
+    const wanted = ['bbq-tikka-chest', 'karahi-chicken', 'biryani-chicken', 'ff-beef-burger'];
     return wanted.map((id) => MENU_ITEMS.find((item) => item.id === id)).filter((item) => item !== undefined);
   }, []);
 
@@ -178,9 +178,10 @@ export default function Home() {
 
       <section className="md-partners" aria-label="What makes Bhashani special"><p className="md-kicker">The ingredients of a good evening</p><div className="md-partner-track"><div className="md-partner-group">{['Live charcoal','Fresh halal cuts','Karachi spice','Made to order','Open till 3 AM','Come hungry'].map((label)=><span key={label}>{label}<i>✳</i></span>)}</div><div className="md-partner-group" aria-hidden="true">{['Live charcoal','Fresh halal cuts','Karachi spice','Made to order','Open till 3 AM','Come hungry'].map((label)=><span key={label}>{label}<i>✳</i></span>)}</div></div></section>
 
-      <section className="md-final-cta" data-reveal><div className="md-final-art"><Image src="/images/items/chicken-handi.jpg" alt="A warm chicken handi ready to share at the table" fill sizes="(max-width:760px) 100vw, 42vw"/></div><div className="md-final-copy"><span className="md-kicker">05 — Your table is waiting</span><h2>Ready to dine<br/>with <em>us?</em></h2><p>Walk-ins are always welcome. For a special evening, let us save you a seat.</p><Link href="/contact#contact" className="md-button md-button-light md-magnetic">Book a table <ArrowUpRight size={17}/></Link><small>Walk-ins welcome · Reservations recommended</small></div></section>
-
-      <footer className="md-footer" id="contact"><div className="md-footer-top"><div><Link href="/" className="md-brand md-brand-footer"><span className="md-brand-mark"><Image src="/images/logo.png" alt="" fill sizes="44px"/></span><span className="md-brand-copy"><b>Bhashani</b><small>Restaurant · Karachi</small></span></Link><p>Charcoal fire. Karachi soul.<br/>A good table, shared.</p></div><div className="md-footer-info"><div><b>Find us</b><span>{RESTAURANT_INFO.address}</span><a href={`https://maps.google.com/?q=${encodeURIComponent(RESTAURANT_INFO.address)}`} target="_blank" rel="noreferrer">Get directions <MoveUpRight size={14}/></a></div><div><b>Opening hours</b><span>{RESTAURANT_INFO.hours}</span><span>Every day, 4:00 PM — 3:00 AM</span></div><div><b>Say hello</b><a href={`tel:${RESTAURANT_INFO.phoneClean}`}>{RESTAURANT_INFO.phone}</a><a href={`https://wa.me/${RESTAURANT_INFO.phoneClean}`} target="_blank" rel="noreferrer">WhatsApp <MoveUpRight size={14}/></a></div></div></div><div className="md-footer-bottom"><span>© {new Date().getFullYear()} Bhashani Restaurant</span><span>Orangi Town, Karachi · Pakistan</span><Link href="/menu">Explore the menu <ArrowRight size={14}/></Link></div></footer>
+      <section className="md-final-cta" data-reveal>
+        <div className="md-final-art"><Image src="/images/dishes/chicken-karahi.jpg" alt="A warm chicken karahi ready to share at the table" fill sizes="(max-width:760px) 100vw, 42vw"/></div>
+        <div className="md-final-copy"><span className="md-kicker">05 — Your table is waiting</span><h2>Ready to dine<br/>with <em>us?</em></h2><p>Walk-ins are always welcome. For family gatherings and takeaways, explore our full menu or order directly on WhatsApp.</p><Link href="/menu" className="md-button md-button-light md-magnetic">Order Online <ArrowUpRight size={17}/></Link><small>Walk-ins welcome · Open Daily 4 PM — 3 AM</small></div>
+      </section>
     </div>
   );
 }

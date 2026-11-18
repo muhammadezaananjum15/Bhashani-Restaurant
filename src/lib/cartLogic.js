@@ -33,15 +33,49 @@ export function buildOrderPayload(order) {
 }
 
 export function buildWhatsAppOrderText(order) {
-  const lines = [
-    `Order ${order.orderId}`,
-    ...order.items.map((item) => `${item.quantity} × ${item.name}${(item.options || (item.size ? [item.size] : [])).length ? ` (${(item.options || [item.size]).join(', ')})` : ''} — Rs. ${item.price * item.quantity}`),
-    `Total: Rs. ${order.total}`,
+  const itemBlocks = order.items.map((item, index) => {
+    const sizePart = (item.options || (item.size ? [item.size] : [])).length
+      ? ` (${(item.options || [item.size]).join(', ')})`
+      : '';
+    const linePrice = item.price * item.quantity;
+    return `${index + 1}. ${item.name}${sizePart}\n   Quantity: ${item.quantity}\n   Price: PKR ${linePrice.toLocaleString()}`;
+  }).join('\n\n');
+
+  const deliveryStr = order.deliveryFee > 0
+    ? `PKR ${order.deliveryFee.toLocaleString()}`
+    : 'Free / According to Area';
+
+  const parts = [
+    'NEW RESTAURANT ORDER',
+    '',
+    'CUSTOMER INFORMATION',
+    '',
     `Name: ${order.customerName}`,
+    '',
     `Phone: ${order.customerPhone}`,
-    `Address: ${order.deliveryAddress}`,
-    `Payment: ${order.paymentMethod}`,
+    '',
+    `Email: ${order.customerEmail || 'Not provided'}`,
+    '',
+    `Delivery Address: ${order.deliveryAddress}`,
+    '',
+    'ORDER DETAILS',
+    '',
+    itemBlocks,
+    '',
+    'ORDER SUMMARY',
+    '',
+    `Subtotal: PKR ${order.subtotal.toLocaleString()}`,
+    '',
+    `Delivery Charges: ${deliveryStr}`,
+    '',
+    `Total Amount: PKR ${order.total.toLocaleString()}`,
   ];
-  if (order.customerNotes) lines.push(`Notes: ${order.customerNotes}`);
-  return lines.join('\n');
+
+  if (order.customerNotes && order.customerNotes.trim()) {
+    parts.push('', `Special Instructions: ${order.customerNotes.trim()}`);
+  }
+
+  parts.push('', 'Please confirm this order. Thank you!');
+
+  return parts.join('\n');
 }

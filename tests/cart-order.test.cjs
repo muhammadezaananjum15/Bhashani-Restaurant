@@ -22,7 +22,10 @@ test('order and WhatsApp builders include items, options, totals, and contact in
   assert.equal(payload.items[0].lineTotal, 1800);
   assert.equal(payload.customer.phone, '0300');
   const message = buildWhatsAppOrderText(order);
-  assert.match(message, /2 × Karahi \(Half\)/);
-  assert.match(message, /Total: Rs\. 1900/);
-  assert.match(message, /Address: Karachi/);
+  assert.match(message, /NEW RESTAURANT ORDER/);
+  assert.match(message, /Karahi \(Half\)/);
+  assert.match(message, /Quantity: 2/);
+  assert.match(message, /Total Amount: PKR 1,900/);
+  assert.match(message, /Delivery Address: Karachi/);
+  assert.match(message, /Please confirm this order\. Thank you!/);
 });

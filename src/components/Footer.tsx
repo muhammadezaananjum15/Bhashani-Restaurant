@@ -144,6 +144,8 @@ export const Footer: React.FC = () => {
                 { href: '/deals', label: 'Hot Deals (1–5)', highlight: true },
                 { href: '/about', label: 'Our Story & Craft' },
                 { href: '/contact', label: 'Location & Delivery' },
+                { href: '/account', label: 'Customer Account' },
+                { href: '/orders', label: 'Track Order History' },
               ].map((link) => (
                 <li key={link.href}>
                   <Link

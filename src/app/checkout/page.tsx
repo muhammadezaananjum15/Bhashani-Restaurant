@@ -16,6 +16,8 @@ import {
   AlertCircle,
   ArrowRight,
   ShieldCheck,
+  Send,
+  ArrowLeft,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { saveOrder } from '@/lib/orderStore';
@@ -38,7 +40,7 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
 
-  // Delivery fee (flat standard rate for Orangi Town / Karachi delivery dispatch)
+  // Delivery fee (standard flat rate for Orangi Town / Karachi delivery dispatch)
   const deliveryFee = subtotal > 1500 ? 0 : 100;
   const grandTotal = subtotal + deliveryFee;
 
@@ -52,16 +54,16 @@ export default function CheckoutPage() {
   // Pre-fill profile data
   useEffect(() => {
     if (userProfile) {
-      setCustomerName(userProfile.name || '');
-      setCustomerPhone(userProfile.phone || '');
-      setDeliveryAddress(userProfile.address || '');
+      if (userProfile.name) setCustomerName(userProfile.name);
+      if (userProfile.phone) setCustomerPhone(userProfile.phone);
+      if (userProfile.address) setDeliveryAddress(userProfile.address);
     }
   }, [userProfile]);
 
   if (loading || !user) {
     return (
       <div style={{ minHeight: '80vh', backgroundColor: '#070c1a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ color: 'var(--gold-light)', fontSize: '1.1rem' }}>Verifying authenticated session...</div>
+        <div style={{ color: 'var(--gold-light)', fontSize: '1.1rem' }}>Verifying authenticated customer session...</div>
       </div>
     );
   }
@@ -78,13 +80,13 @@ export default function CheckoutPage() {
           padding: '40px 20px',
         }}
       >
-        <div className="prestige-card" style={{ padding: '40px', textAlign: 'center', maxWidth: '440px' }}>
+        <div className="cultural-border-box" style={{ padding: '40px', textAlign: 'center', maxWidth: '460px', borderRadius: '16px' }}>
           <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🍽️</div>
-          <h2 style={{ color: '#ffffff', fontSize: '1.4rem', marginBottom: '10px' }}>Your Cart is Empty</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '24px' }}>
+          <h2 style={{ color: '#ffffff', fontSize: '1.5rem', fontWeight: 700, marginBottom: '10px' }}>Your Cart is Empty</h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '24px' }}>
             Please select your favorite BBQ, broast, or deals from our menu before proceeding to checkout.
           </p>
-          <Link href="/menu" className="btn-solid-crimson" style={{ justifyContent: 'center' }}>
+          <Link href="/menu" className="btn-solid-crimson" style={{ justifyContent: 'center', padding: '12px 24px' }}>
             Browse Full Menu
           </Link>
         </div>
@@ -98,20 +100,19 @@ export default function CheckoutPage() {
 
     // Validate inputs
     if (!customerName.trim()) {
-      setOrderError('Please enter your full name for delivery.');
+      setOrderError('Please enter your full name for order delivery.');
       return;
     }
-    if (!customerPhone.trim() || customerPhone.length < 9) {
-      setOrderError('Please enter a valid phone number for dispatch verification.');
+    if (!customerPhone.trim() || customerPhone.replace(/\D/g, '').length < 9) {
+      setOrderError('Please enter a valid phone number for dispatch verification and rider contact.');
       return;
     }
-    if (!deliveryAddress.trim() || deliveryAddress.length < 10) {
-      setOrderError('Please provide a complete delivery address (street, sector, or landmark).');
+    if (!deliveryAddress.trim() || deliveryAddress.trim().length < 8) {
+      setOrderError('Please provide a complete delivery address (plot, street, sector, or landmark).');
       return;
     }
 
     setIsSubmitting(true);
-    const whatsappWindow = window.open('about:blank', '_blank');
 
     try {
       // Generate Human-Readable Unique Order ID
@@ -119,7 +120,7 @@ export default function CheckoutPage() {
       const randomPart = Math.floor(10 + Math.random() * 90);
       const uniqueOrderId = `BPC-${timestampPart}${randomPart}`;
 
-      // Convert cart items to clean OrderItem schema
+      // Convert cart items to clean OrderItem schema with exact food photos
       const orderItems: OrderItem[] = cart.map((item) => ({
         id: item.id,
         menuItemId: item.menuItemId,
@@ -148,26 +149,29 @@ export default function CheckoutPage() {
         updatedAt: new Date().toISOString(),
       };
 
-      const payload = buildOrderPayload(newOrder);
-      const endpoint = process.env.NEXT_PUBLIC_ORDER_ENDPOINT;
-      if (endpoint) {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) throw new Error('The restaurant could not receive your order. Please try again.');
-        const result = await response.json();
-        if (!result.success) throw new Error(result.message || 'The restaurant could not receive your order.');
+      // Best effort remote sync if configured, never block user
+      try {
+        const payload = buildOrderPayload(newOrder);
+        const endpoint = process.env.NEXT_PUBLIC_ORDER_ENDPOINT;
+        if (endpoint) {
+          await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+        }
+      } catch {
+        // Continue gracefully
       }
 
-      // Save order locally in order store
+      // Save order locally in customer's order history store
       saveOrder(newOrder);
 
-      const whatsappUrl = `https://wa.me/${RESTAURANT_INFO.phoneClean}?text=${encodeURIComponent(buildWhatsAppOrderText(newOrder))}`;
-      if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
+      // Generate exact structured WhatsApp message
+      const whatsappText = buildWhatsAppOrderText(newOrder);
+      const whatsappUrl = `https://wa.me/${RESTAURANT_INFO.phoneClean}?text=${encodeURIComponent(whatsappText)}`;
 
-      // Trigger celebration confetti
+      // Celebration confetti
       try {
         confetti({
           particleCount: 80,
@@ -181,12 +185,12 @@ export default function CheckoutPage() {
       // Clear the cart
       clearCart();
 
-      // Navigate to order confirmation
+      // Open WhatsApp immediately and redirect to confirmation
+      window.open(whatsappUrl, '_blank') || (window.location.href = whatsappUrl);
       router.push(`/order-confirmation?orderId=${uniqueOrderId}`);
     } catch (err: any) {
-      whatsappWindow?.close();
       console.error('Error placing order:', err);
-      setOrderError(err.message || 'Unable to place order. Please try again or contact our hotline.');
+      setOrderError(err.message || 'Unable to place order. Please try again or contact our hotline directly.');
     } finally {
       setIsSubmitting(false);
     }
@@ -215,11 +219,12 @@ export default function CheckoutPage() {
       <div className="container-custom" style={{ position: 'relative', zIndex: 10, maxWidth: '1060px' }}>
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
-          <h1 className="font-serif" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.4rem)', color: '#ffffff', fontWeight: 800 }}>
-            Complete Your Order
+          <div className="editorial-kicker">Review &amp; Dispatch</div>
+          <h1 className="font-serif" style={{ fontSize: 'clamp(2rem, 4vw, 2.6rem)', color: '#ffffff', fontWeight: 800, marginBottom: '6px' }}>
+            Order Review &amp; Confirmation
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-            Review your order items, confirm your delivery address, and place your order.
+            Please confirm your delivery address and instructions. Your order will be transmitted directly to our official WhatsApp kitchen dispatch.
           </p>
         </div>
 
@@ -243,16 +248,15 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '28px' }}>
           {/* Left Column: Delivery & Payment Details Form */}
           <div>
             <div
-              className="prestige-card"
+              className="cultural-border-box"
               style={{
-                padding: 'clamp(18px, 4vw, 30px)',
-                backgroundColor: 'rgba(11, 18, 42, 0.94)',
+                padding: 'clamp(20px, 4vw, 32px)',
+                backgroundColor: 'rgba(11, 18, 42, 0.95)',
                 borderRadius: '16px',
-                border: '1px solid rgba(212, 163, 89, 0.25)',
                 marginBottom: '24px',
               }}
             >
@@ -268,14 +272,14 @@ export default function CheckoutPage() {
                 }}
               >
                 <MapPin size={18} style={{ color: 'var(--gold)' }} />
-                <span>1. Delivery Information</span>
+                <span>1. Confirm Delivery Information</span>
               </h2>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Full Name */}
                 <div>
-                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px' }}>
-                    Full Name *
+                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Customer Full Name *
                   </label>
                   <div
                     style={{
@@ -309,8 +313,8 @@ export default function CheckoutPage() {
 
                 {/* Contact Phone */}
                 <div>
-                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px' }}>
-                    Contact Phone Number (Rider Call) *
+                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Contact Phone Number (For Rider Verification) *
                   </label>
                   <div
                     style={{
@@ -327,7 +331,7 @@ export default function CheckoutPage() {
                       type="tel"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
-                      placeholder="0314 1234567"
+                      placeholder="0314 5118338"
                       required
                       style={{
                         width: '100%',
@@ -344,8 +348,8 @@ export default function CheckoutPage() {
 
                 {/* Delivery Address */}
                 <div>
-                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px' }}>
-                    Full Delivery Address *
+                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Full Delivery Address (Street, Sector, Landmark) *
                   </label>
                   <div
                     style={{
@@ -362,7 +366,7 @@ export default function CheckoutPage() {
                       rows={3}
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="Plot / House number, Street, Sector-14/A or nearby landmark in Karachi"
+                      placeholder="Plot / House number, Street, Sector-14/A or nearby landmark, Orangi Town, Karachi"
                       required
                       style={{
                         width: '100%',
@@ -378,16 +382,16 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Special Cooking/Delivery Notes */}
+                {/* Special Instructions */}
                 <div>
-                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px' }}>
-                    Cooking / Delivery Instructions (Optional)
+                  <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Special Instructions (Optional)
                   </label>
                   <input
                     type="text"
                     value={customerNotes}
                     onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder="e.g. Extra raita, less spicy, call before ringing bell"
+                    placeholder="e.g. Extra green raita, less spicy, call before ringing bell"
                     style={{
                       width: '100%',
                       backgroundColor: 'rgba(5, 9, 20, 0.8)',
@@ -405,12 +409,11 @@ export default function CheckoutPage() {
 
             {/* Payment Method Selector */}
             <div
-              className="prestige-card"
+              className="cultural-border-box"
               style={{
-                padding: '30px',
-                backgroundColor: 'rgba(11, 18, 42, 0.94)',
+                padding: '28px',
+                backgroundColor: 'rgba(11, 18, 42, 0.95)',
                 borderRadius: '16px',
-                border: '1px solid rgba(212, 163, 89, 0.25)',
               }}
             >
               <h2
@@ -425,7 +428,7 @@ export default function CheckoutPage() {
                 }}
               >
                 <Banknote size={18} style={{ color: 'var(--gold)' }} />
-                <span>2. Payment Method</span>
+                <span>2. Payment Option</span>
               </h2>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -442,7 +445,7 @@ export default function CheckoutPage() {
                         : '1px solid rgba(255, 255, 255, 0.1)',
                     backgroundColor:
                       paymentMethod === 'Cash on Delivery (COD)'
-                        ? 'rgba(212, 163, 89, 0.1)'
+                        ? 'rgba(212, 163, 89, 0.12)'
                         : 'rgba(5, 9, 20, 0.5)',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
@@ -460,7 +463,7 @@ export default function CheckoutPage() {
                       Cash on Delivery (COD)
                     </div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                      Pay in cash when rider delivers hot food to your door.
+                      Pay in cash when rider delivers hot food to your door in Karachi.
                     </div>
                   </div>
                 </label>
@@ -478,7 +481,7 @@ export default function CheckoutPage() {
                         : '1px solid rgba(255, 255, 255, 0.1)',
                     backgroundColor:
                       paymentMethod === 'Online Transfer'
-                        ? 'rgba(212, 163, 89, 0.1)'
+                        ? 'rgba(212, 163, 89, 0.12)'
                         : 'rgba(5, 9, 20, 0.5)',
                     cursor: 'pointer',
                     transition: 'all 0.2s',
@@ -493,10 +496,10 @@ export default function CheckoutPage() {
                   />
                   <div>
                     <div style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.94rem' }}>
-                      Online Bank / Raast / JazzCash Transfer
+                      Online Bank / Raast / JazzCash / Nayapay
                     </div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                      Share payment screenshot with restaurant dispatch on WhatsApp.
+                      Share payment confirmation screenshot with restaurant dispatch on WhatsApp.
                     </div>
                   </div>
                 </label>
@@ -504,30 +507,29 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Right Column: Order Summary & Confirmation Button */}
+          {/* Right Column: Order Summary & WhatsApp Place Order Button */}
           <div>
             <div
-              className="prestige-card"
+              className="cultural-border-box"
               style={{
-                padding: 'clamp(18px, 4vw, 30px)',
-                backgroundColor: 'rgba(11, 18, 42, 0.94)',
+                padding: 'clamp(20px, 4vw, 32px)',
+                backgroundColor: 'rgba(11, 18, 42, 0.95)',
                 borderRadius: '16px',
-                border: '1px solid rgba(212, 163, 89, 0.25)',
                 position: 'sticky',
                 top: '90px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
                 <h3 style={{ color: '#ffffff', fontSize: '1.2rem', fontWeight: 700 }}>Order Summary</h3>
-                <span style={{ fontSize: '0.82rem', color: 'var(--gold)' }}>
-                  {cart.length} {cart.length === 1 ? 'item' : 'items'}
+                <span style={{ fontSize: '0.82rem', color: 'var(--gold-light)' }}>
+                  {cart.length} {cart.length === 1 ? 'dish' : 'dishes'}
                 </span>
               </div>
 
-              {/* Items List */}
+              {/* Items List with Food Photography */}
               <div
                 style={{
-                  maxHeight: '260px',
+                  maxHeight: '280px',
                   overflowY: 'auto',
                   display: 'flex',
                   flexDirection: 'column',
@@ -544,29 +546,30 @@ export default function CheckoutPage() {
                       alignItems: 'center',
                       gap: '12px',
                       backgroundColor: 'rgba(5, 9, 20, 0.6)',
-                      padding: '8px 10px',
+                      padding: '10px',
                       borderRadius: '8px',
-                      border: '1px solid rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(255, 255, 255, 0.06)',
                     }}
                   >
                     <div
                       style={{
                         position: 'relative',
-                        width: '44px',
-                        height: '44px',
+                        width: '48px',
+                        height: '48px',
                         borderRadius: '6px',
                         overflow: 'hidden',
                         flexShrink: 0,
+                        border: '1px solid rgba(212, 163, 89, 0.2)',
                       }}
                     >
-                      <Image src={item.image} alt={item.name} fill style={{ objectFit: 'cover' }} sizes="44px" />
+                      <Image src={item.image} alt={item.name} fill style={{ objectFit: 'cover' }} sizes="48px" />
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div
                         style={{
                           color: '#ffffff',
-                          fontSize: '0.86rem',
+                          fontSize: '0.88rem',
                           fontWeight: 600,
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
@@ -576,12 +579,12 @@ export default function CheckoutPage() {
                         {item.name}
                       </div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Qty: {item.quantity} × Rs. {item.price}
+                        Qty: {item.quantity} × PKR {item.price.toLocaleString()}
                       </div>
                     </div>
 
-                    <div style={{ color: 'var(--gold-light)', fontWeight: 700, fontSize: '0.9rem', fontFamily: 'var(--font-serif)' }}>
-                      Rs. {item.price * item.quantity}
+                    <div style={{ color: 'var(--gold-light)', fontWeight: 700, fontSize: '0.92rem', fontFamily: 'var(--font-serif)' }}>
+                      PKR {(item.price * item.quantity).toLocaleString()}
                     </div>
                   </div>
                 ))}
@@ -591,13 +594,13 @@ export default function CheckoutPage() {
               <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                   <span>Subtotal:</span>
-                  <span style={{ color: '#ffffff', fontWeight: 600 }}>Rs. {subtotal}</span>
+                  <span style={{ color: '#ffffff', fontWeight: 600 }}>PKR {subtotal.toLocaleString()}</span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
                   <span>Delivery Charges:</span>
-                  <span style={{ color: deliveryFee === 0 ? 'var(--emerald)' : 'var(--gold)', fontWeight: 600 }}>
-                    {deliveryFee === 0 ? 'FREE (Orders over Rs. 1500)' : `Rs. ${deliveryFee}`}
+                  <span style={{ color: deliveryFee === 0 ? 'var(--emerald)' : 'var(--gold-light)', fontWeight: 600 }}>
+                    {deliveryFee === 0 ? 'FREE (Over PKR 1,500)' : `PKR ${deliveryFee}`}
                   </span>
                 </div>
 
@@ -613,14 +616,14 @@ export default function CheckoutPage() {
                     marginTop: '8px',
                   }}
                 >
-                  <span>Grand Total:</span>
+                  <span>Total Amount:</span>
                   <span style={{ color: 'var(--gold-light)', fontFamily: 'var(--font-serif)' }}>
-                    Rs. {grandTotal}
+                    PKR {grandTotal.toLocaleString()}
                   </span>
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Final Place Order Button */}
               <button
                 type="button"
                 onClick={handlePlaceOrder}
@@ -628,26 +631,27 @@ export default function CheckoutPage() {
                 className="btn-solid-crimson"
                 style={{
                   width: '100%',
-                  padding: '14px',
-                  fontSize: '1rem',
+                  padding: '15px',
+                  fontSize: '1.02rem',
                   justifyContent: 'center',
-                  marginTop: '24px',
+                  marginTop: '22px',
                   opacity: isSubmitting ? 0.7 : 1,
                   cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                  borderRadius: '8px',
                 }}
               >
                 {isSubmitting ? (
-                  <span>Confirming Order...</span>
+                  <span>Opening WhatsApp...</span>
                 ) : (
                   <>
-                    <span>Confirm &amp; Place Order</span>
-                    <CheckCircle size={18} />
+                    <span>Place Order via WhatsApp</span>
+                    <Send size={18} />
                   </>
                 )}
               </button>
 
-              <div style={{ textAlign: 'center', marginTop: '14px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                🔒 Secure order processing with live status tracking
+              <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Official WhatsApp: {RESTAURANT_INFO.phone}
               </div>
             </div>
           </div>

@@ -1,17 +1,33 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { X, Trash2, Plus, Minus, ShoppingBag, Send, ArrowRight, LogIn, UserPlus, AlertCircle, MapPin } from 'lucide-react';
+import {
+  X,
+  Trash2,
+  Plus,
+  Minus,
+  ShoppingBag,
+  Send,
+  ArrowRight,
+  LogIn,
+  UserPlus,
+  AlertCircle,
+  MapPin,
+  CheckCircle2,
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { RESTAURANT_INFO } from '@/data/menuData';
+import { buildWhatsAppOrderText } from '@/lib/cartLogic';
+import { saveOrder } from '@/lib/orderStore';
+import { Order, OrderItem } from '@/lib/types';
 
 export const CartDrawer: React.FC = () => {
   const { cart, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, clearCart, subtotal, totalItems } = useCart();
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const router = useRouter();
 
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
@@ -19,6 +35,15 @@ export const CartDrawer: React.FC = () => {
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
+
+  // Pre-fill profile info if customer is logged in
+  useEffect(() => {
+    if (userProfile) {
+      if (userProfile.name) setCustomerName(userProfile.name);
+      if (userProfile.phone) setCustomerPhone(userProfile.phone);
+      if (userProfile.address) setDeliveryAddress(userProfile.address);
+    }
+  }, [userProfile]);
 
   if (!isCartOpen) return null;
 
@@ -35,6 +60,11 @@ export const CartDrawer: React.FC = () => {
     e.preventDefault();
     if (cart.length === 0) return;
 
+    if (!user) {
+      setShowAuthPrompt(true);
+      return;
+    }
+
     try {
       confetti({
         particleCount: 60,
@@ -45,30 +75,48 @@ export const CartDrawer: React.FC = () => {
       // fallback
     }
 
-    let msg = `*NEW ORDER - BHASHANI PAKWAN CENTER*\n`;
-    msg += `--------------------------------------\n`;
-    cart.forEach((item, index) => {
-      msg += `${index + 1}. *${item.name}* x ${item.quantity} = Rs. ${item.price * item.quantity}\n`;
-    });
-    msg += `--------------------------------------\n`;
-    msg += `*Subtotal:* Rs. ${subtotal}\n`;
-    msg += `*Delivery Charges:* According to Area\n\n`;
+    const timestampPart = Date.now().toString().slice(-6);
+    const randomPart = Math.floor(10 + Math.random() * 90);
+    const uniqueOrderId = `BPC-${timestampPart}${randomPart}`;
 
-    msg += `*Customer Details:*\n`;
-    msg += `👤 *Name:* ${customerName || 'Customer'}\n`;
-    msg += `📞 *Phone:* ${customerPhone || 'Not provided'}\n`;
-    msg += `📍 *Delivery Address:* ${deliveryAddress || 'Pick-up / Orangi Town'}\n`;
-    if (customerNotes) {
-      msg += `📝 *Notes:* ${customerNotes}\n`;
-    }
-    msg += `\nPlease confirm my order and share the delivery estimate. Thank you!`;
+    const orderItems: OrderItem[] = cart.map((item) => ({
+      id: item.id,
+      menuItemId: item.menuItemId,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      size: item.size,
+      image: item.image,
+    }));
 
-    const encodedMsg = encodeURIComponent(msg);
-    const whatsappUrl = `https://wa.me/${RESTAURANT_INFO.phoneClean}?text=${encodedMsg}`;
+    const deliveryFee = subtotal > 1500 ? 0 : 100;
 
-    setTimeout(() => {
-      window.open(whatsappUrl, '_blank');
-    }, 300);
+    const newOrder: Order = {
+      orderId: uniqueOrderId,
+      userId: user.uid,
+      customerName: (customerName || userProfile?.name || 'Valued Customer').trim(),
+      customerEmail: user.email || '',
+      customerPhone: (customerPhone || userProfile?.phone || '').trim(),
+      deliveryAddress: (deliveryAddress || userProfile?.address || 'Orangi Town, Karachi').trim(),
+      customerNotes: customerNotes.trim(),
+      items: orderItems,
+      subtotal,
+      deliveryFee,
+      total: subtotal + deliveryFee,
+      paymentMethod: 'Cash on Delivery (COD)',
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    saveOrder(newOrder);
+
+    const whatsappText = buildWhatsAppOrderText(newOrder);
+    const whatsappUrl = `https://wa.me/${RESTAURANT_INFO.phoneClean}?text=${encodeURIComponent(whatsappText)}`;
+
+    setIsCartOpen(false);
+    window.open(whatsappUrl, '_blank') || (window.location.href = whatsappUrl);
+    router.push(`/order-confirmation?orderId=${uniqueOrderId}`);
   };
 
   return (
@@ -87,21 +135,22 @@ export const CartDrawer: React.FC = () => {
         style={{
           position: 'absolute',
           inset: 0,
-          backgroundColor: 'rgba(3, 7, 18, 0.75)',
-          backdropFilter: 'blur(4px)',
+          backgroundColor: 'rgba(3, 7, 18, 0.78)',
+          backdropFilter: 'blur(5px)',
         }}
       />
 
       {/* Drawer */}
       <div
+        className="cultural-border-box cart-drawer-panel"
         style={{
           position: 'relative',
           width: '100%',
-          maxWidth: '440px',
+          maxWidth: '450px',
           height: '100%',
-          backgroundColor: '#090f23',
-          borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
-          boxShadow: '-8px 0 32px rgba(0,0,0,0.8)',
+          backgroundColor: '#070c1a',
+          borderLeft: '1px solid rgba(212, 163, 89, 0.25)',
+          boxShadow: '-10px 0 40px rgba(0,0,0,0.85)',
           display: 'flex',
           flexDirection: 'column',
           zIndex: 10,
@@ -110,21 +159,24 @@ export const CartDrawer: React.FC = () => {
       >
         {/* Header */}
         <div
+          className="cultural-pattern-bg"
           style={{
-            padding: '18px 22px',
-            backgroundColor: '#111b38',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            padding: '20px 22px',
+            backgroundColor: '#0c142b',
+            borderBottom: '1px solid rgba(212, 163, 89, 0.2)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <ShoppingBag size={18} style={{ color: '#d4a359' }} />
+            <ShoppingBag size={20} style={{ color: 'var(--gold-light)' }} />
             <div>
-              <h3 style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.05rem' }}>Your Order</h3>
+              <h3 style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.1rem', lineHeight: 1.2 }}>
+                Your Food Cart
+              </h3>
               <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart
+                {totalItems} {totalItems === 1 ? 'item' : 'items'} selected
               </span>
             </div>
           </div>
@@ -137,7 +189,7 @@ export const CartDrawer: React.FC = () => {
                   background: 'none',
                   border: 'none',
                   color: '#94a3b8',
-                  fontSize: '0.76rem',
+                  fontSize: '0.78rem',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
@@ -152,11 +204,11 @@ export const CartDrawer: React.FC = () => {
               onClick={() => setIsCartOpen(false)}
               aria-label="Close cart"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                border: 'none',
-                borderRadius: '4px',
-                width: '32px',
-                height: '32px',
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                borderRadius: '6px',
+                width: '34px',
+                height: '34px',
                 color: '#ffffff',
                 cursor: 'pointer',
                 display: 'flex',
@@ -164,7 +216,7 @@ export const CartDrawer: React.FC = () => {
                 justifyContent: 'center',
               }}
             >
-              <X size={17} />
+              <X size={18} />
             </button>
           </div>
         </div>
@@ -190,16 +242,21 @@ export const CartDrawer: React.FC = () => {
               }}
             >
               <div style={{ fontSize: '3rem', marginBottom: '14px' }}>🍽️</div>
-              <h4 style={{ color: '#ffffff', fontSize: '1.1rem', marginBottom: '6px' }}>Your cart is empty</h4>
-              <p style={{ fontSize: '0.86rem', marginBottom: '18px' }}>
-                Select items from our menu to begin your order.
+              <h4 style={{ color: '#ffffff', fontSize: '1.2rem', fontWeight: 700, marginBottom: '6px' }}>
+                Your cart is empty
+              </h4>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+                Explore our authentic BBQ, handi, karahi, and burgers to build your meal.
               </p>
               <button
-                onClick={() => setIsCartOpen(false)}
+                onClick={() => {
+                  setIsCartOpen(false);
+                  router.push('/menu');
+                }}
                 className="btn-solid-crimson"
-                style={{ padding: '9px 20px', fontSize: '0.86rem' }}
+                style={{ padding: '10px 22px', fontSize: '0.88rem' }}
               >
-                Browse Menu
+                Browse Restaurant Menu
               </button>
             </div>
           ) : (
@@ -208,44 +265,48 @@ export const CartDrawer: React.FC = () => {
                 <div
                   key={item.id}
                   style={{
-                    backgroundColor: 'rgba(16, 25, 56, 0.7)',
+                    backgroundColor: 'rgba(12, 20, 44, 0.75)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '8px',
+                    borderRadius: '10px',
                     padding: '12px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '12px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                   }}
                 >
+                  {/* Food Thumbnail */}
                   <div
                     style={{
                       position: 'relative',
-                      width: '56px',
-                      height: '56px',
-                      borderRadius: '6px',
+                      width: '60px',
+                      height: '60px',
+                      borderRadius: '8px',
                       overflow: 'hidden',
                       flexShrink: 0,
                       backgroundColor: '#050914',
+                      border: '1px solid rgba(212, 163, 89, 0.2)',
                     }}
                   >
-                    <Image src={item.image} alt={item.name} fill style={{ objectFit: 'cover' }} sizes="56px" />
+                    <Image src={item.image} alt={item.name} fill style={{ objectFit: 'cover' }} sizes="60px" />
                   </div>
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <h5
                       style={{
                         color: '#ffffff',
-                        fontSize: '0.88rem',
-                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        fontWeight: 700,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
+                        marginBottom: '3px',
                       }}
                     >
                       {item.name}
                     </h5>
-                    <div style={{ fontSize: '0.82rem', color: '#f3cf8a', fontWeight: 700, marginTop: '2px', fontFamily: 'var(--font-serif)' }}>
-                      Rs. {item.price}
+                    <div style={{ fontSize: '0.84rem', color: 'var(--gold-light)', fontWeight: 700, fontFamily: 'var(--font-serif)' }}>
+                      PKR {item.price.toLocaleString()}
                     </div>
                   </div>
 
@@ -254,13 +315,15 @@ export const CartDrawer: React.FC = () => {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                      borderRadius: '4px',
-                      padding: '2px 4px',
-                      gap: '6px',
+                      backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                      border: '1px solid rgba(255, 255, 255, 0.1)',
+                      borderRadius: '6px',
+                      padding: '3px 6px',
+                      gap: '8px',
                     }}
                   >
                     <button
+                      type="button"
                       onClick={() => updateQuantity(item.id, -1)}
                       style={{
                         background: 'none',
@@ -268,14 +331,18 @@ export const CartDrawer: React.FC = () => {
                         color: '#cbd5e1',
                         cursor: 'pointer',
                         padding: '2px',
+                        display: 'flex',
+                        alignItems: 'center',
                       }}
+                      aria-label="Decrease quantity"
                     >
-                      <Minus size={12} />
+                      <Minus size={13} />
                     </button>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#ffffff', minWidth: '14px', textAlign: 'center' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#ffffff', minWidth: '16px', textAlign: 'center' }}>
                       {item.quantity}
                     </span>
                     <button
+                      type="button"
                       onClick={() => updateQuantity(item.id, 1)}
                       style={{
                         background: 'none',
@@ -283,204 +350,122 @@ export const CartDrawer: React.FC = () => {
                         color: '#cbd5e1',
                         cursor: 'pointer',
                         padding: '2px',
+                        display: 'flex',
+                        alignItems: 'center',
                       }}
+                      aria-label="Increase quantity"
                     >
-                      <Plus size={12} />
+                      <Plus size={13} />
                     </button>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => removeFromCart(item.id)}
                     style={{
                       background: 'none',
                       border: 'none',
                       color: 'rgba(255, 255, 255, 0.4)',
                       cursor: 'pointer',
-                      padding: '4px',
+                      padding: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
                     }}
-                    title="Remove"
+                    title="Remove item"
+                    aria-label={`Remove ${item.name} from cart`}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={16} />
                   </button>
                 </div>
               ))}
-
-              {/* Delivery Details Form */}
-              <div
-                style={{
-                  marginTop: '10px',
-                  backgroundColor: 'rgba(12, 19, 44, 0.85)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '8px',
-                  padding: '14px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    color: '#d4a359',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    marginBottom: '10px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <MapPin size={14} /> Delivery Info
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <input
-                    type="text"
-                    placeholder="Full Name"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    style={{
-                      backgroundColor: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px',
-                      padding: '7px 10px',
-                      color: '#ffffff',
-                      fontSize: '0.84rem',
-                      outline: 'none',
-                    }}
-                  />
-
-                  <input
-                    type="tel"
-                    placeholder="Phone Number"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    style={{
-                      backgroundColor: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px',
-                      padding: '7px 10px',
-                      color: '#ffffff',
-                      fontSize: '0.84rem',
-                      outline: 'none',
-                    }}
-                  />
-
-                  <textarea
-                    rows={2}
-                    placeholder="Delivery Address (Sector, Street, Orangi Town / Karachi)"
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    style={{
-                      backgroundColor: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px',
-                      padding: '7px 10px',
-                      color: '#ffffff',
-                      fontSize: '0.84rem',
-                      outline: 'none',
-                      resize: 'none',
-                      fontFamily: 'inherit',
-                    }}
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="Special instructions (optional)"
-                    value={customerNotes}
-                    onChange={(e) => setCustomerNotes(e.target.value)}
-                    style={{
-                      backgroundColor: 'rgba(0,0,0,0.25)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '4px',
-                      padding: '7px 10px',
-                      color: '#ffffff',
-                      fontSize: '0.84rem',
-                      outline: 'none',
-                    }}
-                  />
-                </div>
-              </div>
             </>
           )}
         </div>
 
-        {/* Footer */}
+        {/* Footer & Actions */}
         {cart.length > 0 && (
           <div
             style={{
-              padding: '16px 20px',
-              backgroundColor: '#070c1a',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              padding: '18px 20px',
+              backgroundColor: '#0c142b',
+              borderTop: '1px solid rgba(212, 163, 89, 0.2)',
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '0.88rem' }}>
-              <span style={{ color: '#94a3b8' }}>Items Subtotal:</span>
-              <span style={{ color: '#ffffff', fontWeight: 600 }}>Rs. {subtotal}</span>
+              <span style={{ color: '#94a3b8' }}>Subtotal:</span>
+              <span style={{ color: '#ffffff', fontWeight: 600 }}>PKR {subtotal.toLocaleString()}</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '0.82rem' }}>
               <span style={{ color: '#94a3b8' }}>Delivery Charges:</span>
-              <span style={{ color: '#d4a359' }}>According to Area</span>
+              <span style={{ color: subtotal > 1500 ? 'var(--emerald)' : 'var(--gold-light)', fontWeight: 600 }}>
+                {subtotal > 1500 ? 'FREE' : 'PKR 100 / According to Area'}
+              </span>
             </div>
 
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                paddingTop: '8px',
+                paddingTop: '10px',
                 borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                marginBottom: '14px',
+                marginBottom: '16px',
               }}
             >
-              <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '1rem' }}>Total:</span>
-              <span style={{ color: '#f3cf8a', fontWeight: 800, fontSize: '1.15rem', fontFamily: 'var(--font-serif)' }}>
-                Rs. {subtotal}
+              <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '1.05rem' }}>Estimated Total:</span>
+              <span style={{ color: 'var(--gold-light)', fontWeight: 800, fontSize: '1.25rem', fontFamily: 'var(--font-serif)' }}>
+                PKR {(subtotal + (subtotal > 1500 ? 0 : 100)).toLocaleString()}
               </span>
             </div>
 
-            {/* Auth Required Prompt Modal inside CartDrawer */}
+            {/* Auth Required Modal inside Drawer if not signed in */}
             {showAuthPrompt && (
               <div
                 style={{
-                  backgroundColor: 'rgba(20, 30, 60, 0.98)',
-                  border: '1px solid rgba(212, 163, 89, 0.4)',
-                  borderRadius: '10px',
+                  backgroundColor: 'rgba(16, 26, 56, 0.98)',
+                  border: '1.5px solid rgba(212, 163, 89, 0.45)',
+                  borderRadius: '12px',
                   padding: '16px',
-                  marginBottom: '14px',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                  marginBottom: '16px',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.6)',
+                  animation: 'fadeIn 0.2s ease-out',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold-light)', fontWeight: 700, fontSize: '0.92rem', marginBottom: '6px' }}>
-                  <AlertCircle size={17} style={{ color: 'var(--gold)' }} />
-                  <span>Account Required to Order</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--gold-light)', fontWeight: 700, fontSize: '0.94rem', marginBottom: '6px' }}>
+                  <AlertCircle size={18} style={{ color: 'var(--gold)' }} />
+                  <span>Customer Sign In Required</span>
                 </div>
                 <p style={{ color: '#cbd5e1', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '14px' }}>
-                  Please sign in or create an account before placing your order.
+                  Please sign in or create an account to place your order. Your selected food items are preserved!
                 </p>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <button
+                    type="button"
                     onClick={() => {
                       setIsCartOpen(false);
                       router.push('/login?redirect=/checkout');
                     }}
                     className="btn-solid-crimson"
-                    style={{ flex: 1, padding: '9px', fontSize: '0.82rem', justifyContent: 'center' }}
+                    style={{ flex: 1, padding: '10px', fontSize: '0.84rem', justifyContent: 'center' }}
                   >
-                    <LogIn size={14} />
+                    <LogIn size={15} />
                     <span>Sign In</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setIsCartOpen(false);
                       router.push('/register?redirect=/checkout');
                     }}
                     className="btn-outline-gold"
-                    style={{ flex: 1, padding: '9px', fontSize: '0.82rem', justifyContent: 'center' }}
+                    style={{ flex: 1, padding: '10px', fontSize: '0.84rem', justifyContent: 'center' }}
                   >
-                    <UserPlus size={14} />
-                    <span>Create Account</span>
+                    <UserPlus size={15} />
+                    <span>Sign Up</span>
                   </button>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowAuthPrompt(false)}
                   style={{
                     background: 'none',
@@ -493,40 +478,44 @@ export const CartDrawer: React.FC = () => {
                     marginTop: '10px',
                   }}
                 >
-                  Continue browsing
+                  Continue browsing menu
                 </button>
               </div>
             )}
 
             {/* Primary Action: Proceed to Checkout */}
             <button
+              type="button"
               onClick={handleProceedToCheckout}
               className="btn-solid-crimson"
               style={{
                 width: '100%',
-                padding: '13px',
+                padding: '14px',
                 justifyContent: 'center',
-                fontSize: '0.95rem',
-                marginBottom: '8px',
+                fontSize: '0.96rem',
+                marginBottom: '10px',
+                borderRadius: '8px',
               }}
             >
-              <span>Proceed to Checkout</span>
-              <ArrowRight size={16} />
+              <span>Review Order &amp; Confirm Address</span>
+              <ArrowRight size={17} />
             </button>
 
-            {/* Secondary Action: WhatsApp Order */}
+            {/* Secondary Action: Direct WhatsApp Order */}
             <button
+              type="button"
               onClick={handleSendWhatsAppOrder}
               className="btn-whatsapp-subtle"
               style={{
                 width: '100%',
-                padding: '10px',
+                padding: '11px',
                 justifyContent: 'center',
-                fontSize: '0.84rem',
+                fontSize: '0.86rem',
+                borderRadius: '8px',
               }}
             >
               <Send size={15} />
-              <span>Or Order via WhatsApp</span>
+              <span>Direct WhatsApp Order</span>
             </button>
           </div>
         )}
