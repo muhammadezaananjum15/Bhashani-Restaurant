@@ -1,26 +1,25 @@
-# Bhashani Pakwan Center
+# Bhashani Restaurant
 
-## Run the website
+Frontend-only Next.js restaurant experience for Bhashani Pakwan Center in Orangi Town, Karachi.
 
-```bash
+## Run locally
+
+```powershell
 npm install
 npm run dev
 ```
 
-The email/password, Google, and phone OTP sign-in flows are local demo adapters. Google creates a demo account and phone OTPs are generated in the browser and shown on screen. Replace those adapter methods in `src/context/AuthContext.tsx` with a real identity provider before production use. Cart records are stored per signed-in demo user in browser storage.
+Open `http://localhost:3000`.
 
-## Order receiver
+The site uses GSAP/ScrollTrigger, Lenis, and Framer Motion for the reference motion language. Cart state is client-side only and sends completed orders to WhatsApp. There is no backend, database, API route, authentication, or admin surface.
 
-1. Create a Google Apps Script project and paste in `apps-script/Code.gs`.
-2. Optional: set the script property `SPREADSHEET_ID` to a spreadsheet ID to store accepted orders in its `Orders` sheet.
-3. Deploy as a web app, execute as the script owner, and allow access to anyone. Copy the `/exec` deployment URL into `NEXT_PUBLIC_ORDER_ENDPOINT` in `.env.local` (see `.env.local.example`), then restart Next.js.
+## Images
 
-Checkout posts the complete order to the configured receiver, then saves the demo order locally and opens WhatsApp with every item, option, total, and customer contact detail prefilled. The customer completes the send in WhatsApp.
+Food frames resolve to matching files in `public/images/`. The gallery uses the available dish photos and numbered item images. When a semantic menu image is unavailable, the supplied branded placeholder is shown.
 
-## Checks
+## Build
 
-```bash
-npm test
-npx tsc --noEmit
+```powershell
+npm run lint
 npm run build
 ```
